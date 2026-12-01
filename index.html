@@ -74,9 +74,10 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;margin:0}d
   <div id="msg" role="status">Carico l'inventario…</div>
   <div id="grid"></div>
   <section class="backup"><h2>Copie di sicurezza</h2>
-    <p>I dati sono salvati solo su questo dispositivo. Salva spesso una copia nell'app File o su iCloud Drive.</p>
+    <p>I dati sono salvati solo su questo dispositivo. Per passarli tra Windows, iPad e iPhone, esporta il backup su uno e importalo sull'altro, per esempio tramite iCloud Drive.</p>
+    <p>Su Windows il file viene scaricato dal browser, di solito nella cartella Download. Su iPhone e iPad scegli “Salva su File”.</p>
     <p id="lastB"></p>
-    <div class="tools"><button id="bSave" class="primary">Salva copia completa</button><button id="bLoad">Ripristina una copia</button><button id="bCsv">Importa file CSV</button></div>
+    <div class="tools"><button id="bSave" class="primary">Esporta backup (JSON)</button><button id="bLoad">Importa backup (JSON)</button><button id="bCsv">Importa file CSV</button></div>
     <input type="file" id="inLoad" accept=".json,application/json" hidden><input type="file" id="inCsv" accept=".csv,text/csv" hidden>
     <div id="confirm" hidden><p id="confirmText"></p><div class="tools"><button id="yes" class="danger">Sostituisci tutto</button><button id="no">Annulla</button></div></div>
   </section>
@@ -246,10 +247,10 @@ async function share(name,text,type){
   const url=URL.createObjectURL(file),a=h("a",{href:url,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 downloads={save:async r=>{try{await share(r.filename,r.data,"text/csv")}catch(e){if(e.name==="AbortError")e={code:"declined"};throw e}}};
 
-const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"_"+String(d.getHours()).padStart(2,"0")+"-"+String(d.getMinutes()).padStart(2,"0")+"-"+String(d.getSeconds()).padStart(2,"0")};
 function showLast(){let d=null;try{d=localStorage.getItem("ultimaCopia")}catch(e){}$("lastB").textContent=d?"Ultima copia avviata il "+d+".":"Non hai ancora salvato una copia da questo dispositivo."}
-$("bSave").onclick=async()=>{try{await share("copia-scarpe-"+today()+".json",JSON.stringify({app:"inventario-scarpe",versione:1,articoli:items}),"application/json");
-  try{localStorage.setItem("ultimaCopia",new Date().toLocaleDateString("it-IT"))}catch(e){}showLast()}catch(e){if(e.name!=="AbortError")$("msg").textContent="Copia non salvata. Riprova."}};
+$("bSave").onclick=async()=>{try{const name="backup-scarpe-"+today()+".json";await share(name,JSON.stringify({app:"inventario-scarpe",versione:1,articoli:items}),"application/json");
+  try{localStorage.setItem("ultimaCopia",new Date().toLocaleDateString("it-IT"))}catch(e){}showLast();$("msg").textContent="Esportazione avviata: "+name+". Controlla che il file sia stato salvato."}catch(e){if(e.name!=="AbortError")$("msg").textContent="Copia non salvata. Riprova."}};
 
 const str=v=>typeof v==="string"?v:"";
 const price=v=>typeof v==="number"&&isFinite(v)&&v>=0?v:null;
