@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Scarpe">
+<meta name="theme-color" content="#1f46c7">
+<title>Inventario Scarpe</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icona.png">
+<style>:root{color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>
+/* Layout: scaffale di schede (1 colonna iPhone, griglia iPad); la taglia è mostrata come sull'etichetta della scatola */
+:root{--bg:#eef0f3;--card:#fff;--fg:#14171f;--muted:#596070;--line:#d5d9e0;--accent:#1f46c7;--on:#fff;--bad:#b3261e;--warn:#8a5a00;
+--body:-apple-system,system-ui,sans-serif;--disp:"Avenir Next Condensed","Arial Narrow",-apple-system,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1116;--card:#1a1d25;--fg:#eceef3;--muted:#a1a8b8;--line:#2f3441;--accent:#8aa4ff;--on:#0b1030;--bad:#ff8a80;--warn:#e8b352;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1116;--card:#1a1d25;--fg:#eceef3;--muted:#a1a8b8;--line:#2f3441;--accent:#8aa4ff;--on:#0b1030;--bad:#ff8a80;--warn:#e8b352;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--body)}
+.wrap{max-width:1100px;margin:0 auto;padding-block:16px 100px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2{font-family:var(--disp);margin:0;line-height:1.1}h1{font-size:32px}h2{font-size:26px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer;font-weight:600}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+button.danger{color:var(--bad)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,select,textarea{width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.stats{display:flex;flex-wrap:wrap;gap:8px 28px;padding:12px 0;margin:12px 0;border-block:2px solid var(--fg)}
+.stats div{display:flex;flex-direction:column}.stats span{font-size:13px;color:var(--muted)}
+.stats b{font:700 24px var(--disp);font-variant-numeric:tabular-nums}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}.filters input{grid-column:1/-1}
+@media(min-width:700px){.filters{grid-template-columns:2fr 1fr 1fr 1fr}.filters input{grid-column:auto}}
+#msg{margin:12px 0;color:var(--warn);font-weight:500}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin-top:12px}
+.shoe{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;text-align:left;padding:10px;font-weight:400;align-items:start;height:auto}
+.ph{width:104px;height:104px;border-radius:6px;object-fit:cover;background:var(--bg);display:grid;place-items:center;color:var(--muted);font-size:13px}
+.shoe>span{min-width:0;display:block;overflow-wrap:anywhere}
+.code{display:block;font:700 22px var(--disp)}
+.sub{display:block;color:var(--muted);font-size:14px}
+.sizes{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.sz{display:inline-block;border:1px solid var(--line);border-radius:4px;min-width:34px;text-align:center;font:700 17px/1.1 var(--disp);padding:3px 4px}
+.sz small{display:block;font:500 11px var(--body);color:var(--muted)}
+.sz.zero{opacity:.45;text-decoration:line-through}
+.price{display:block;margin-top:6px;font-weight:600;font-variant-numeric:tabular-nums}
+.empty{grid-column:1/-1;text-align:center;padding:40px 16px;border:2px dashed var(--line);border-radius:12px}
+.sheet{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:20;overscroll-behavior:contain}
+.sheet .wrap{max-width:720px;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+form,.stack{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+label,.lab{display:block;font-weight:600;font-size:14px}label input,label select,label textarea{margin-top:4px;font-weight:400}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{width:100%;max-height:340px;object-fit:contain;background:var(--card);border-radius:10px}
+.row{display:grid;grid-template-columns:70px 44px 48px 44px 1fr;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.row b{font:700 22px var(--disp)}.row output{text-align:center;font:700 22px var(--disp);font-variant-numeric:tabular-nums}
+.row button{padding:0;font-size:22px}.row .rm{justify-self:end;font-size:14px;padding:0 8px;border:0;background:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{min-width:48px;padding:0 6px}
+.chips button[aria-pressed="true"]{background:var(--accent);color:var(--on)}
+.add{display:flex;gap:8px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;margin:0}dt{color:var(--muted)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.err{color:var(--bad);font-weight:600}
+.backup{margin-top:32px;border-top:2px solid var(--fg);padding-top:16px}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.views button[aria-pressed="true"],.hints button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.hints{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.hints button{font-weight:500;font-size:14px;max-width:100%;overflow-wrap:anywhere}
+</style></head><body>
+<div class="wrap">
+  <div class="top"><h1>Inventario Scarpe</h1>
+    <div class="tools"><button id="costs" aria-pressed="false">Mostra costi</button><button id="export" hidden>Esporta Excel</button><button id="new" class="primary" disabled>+ Nuovo articolo</button></div></div>
+  <div class="views" role="group" aria-label="Elenco"><button id="vAct" aria-pressed="true">In magazzino</button><button id="vArc" aria-pressed="false">Archivio</button></div>
+  <div class="stats" id="stats"></div>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Cerca codice, colore, fornitore, posizione" aria-label="Cerca">
+    <select id="fType" aria-label="Tipologia"></select><select id="fSup" aria-label="Fornitore"></select><select id="fSize" aria-label="Numero disponibile"></select>
+  </div>
+  <div id="msg" role="status">Carico l'inventario…</div>
+  <div id="grid"></div>
+  <section class="backup"><h2>Copie di sicurezza</h2>
+    <p>I dati sono salvati solo su questo dispositivo. Salva spesso una copia nell'app File o su iCloud Drive.</p>
+    <p id="lastB"></p>
+    <div class="tools"><button id="bSave" class="primary">Salva copia completa</button><button id="bLoad">Ripristina una copia</button><button id="bCsv">Importa file CSV</button></div>
+    <input type="file" id="inLoad" accept=".json,application/json" hidden><input type="file" id="inCsv" accept=".csv,text/csv" hidden>
+    <div id="confirm" hidden><p id="confirmText"></p><div class="tools"><button id="yes" class="danger">Sostituisci tutto</button><button id="no">Annulla</button></div></div>
+  </section>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden><div class="wrap" id="panel"></div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const TYPES=["Sneaker","Décolleté","Ballerina","Mocassino","Stivale","Stivaletto","Sandalo","Ciabatta","Elegante uomo","Sportiva","Bambino"];
+let items=[],db=null,assets=null,downloads=null,showCosts=false,loaded=false,archive=false;
+try{showCosts=localStorage.getItem("costi")==="1"}catch(e){}
+function h(tag,props,...kids){const e=document.createElement(tag);for(const k in props||{}){const v=props[k];if(k.startsWith("on"))e[k]=v;else if(k==="class")e.className=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
+const eur=n=>n==null?"—":new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(n);
+const pairs=s=>(s.numeri||[]).reduce((a,x)=>a+x.q,0);
+const sortSizes=a=>a.sort((x,y)=>(parseFloat(x.t.replace(",","."))||0)-(parseFloat(y.t.replace(",","."))||0)||x.t.localeCompare(y.t));
+const photoSrc=f=>!f?null:f.startsWith("data:image/")?f:/^[A-Za-z0-9_-]+$/.test(f)?"/_blob/"+f:null;
+function photo(s,cls){const src=photoSrc(s.foto);return src?h("img",{class:cls,src,alt:"Foto "+s.codice}):h("div",{class:cls},"Nessuna foto")}
+function parsePrice(v){v=v.trim().replace(/[€\s]/g,"");if(!v)return null;if(v.includes(","))v=v.replace(/\./g,"").replace(",",".");return /^\d+(\.\d+)?$/.test(v)?Math.round(v*100)/100:NaN}
+const inView=()=>items.filter(s=>!!s.archiviato===archive);
+const viewUniq=k=>[...new Set(inView().map(s=>s[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"it"));
+const uniq=k=>[...new Set(items.map(s=>s[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"it"));
+
+function fill(sel,first,vals){const cur=sel.value;sel.replaceChildren(h("option",{value:""},first),...vals.map(v=>h("option",{value:v},v)));sel.value=vals.includes(cur)?cur:""}
+function filtered(){const q=$("q").value.trim().toLowerCase(),t=$("fType").value,f=$("fSup").value,n=$("fSize").value;
+  return inView().filter(s=>(!t||s.tipologia===t)&&(!f||s.fornitore===f)&&(!n||(s.numeri||[]).some(x=>x.t===n&&x.q>0))&&(!q||[s.codice,s.colore,s.fornitore,s.posizione,s.tipologia].join(" ").toLowerCase().includes(q)))}
+function render(){
+  fill($("fType"),"Tutte le tipologie",viewUniq("tipologia"));fill($("fSup"),"Tutti i fornitori",viewUniq("fornitore"));
+  const sz=sortSizes([...new Set(inView().flatMap(s=>(s.numeri||[]).filter(x=>x.q>0).map(x=>x.t)))].map(t=>({t}))).map(x=>x.t);
+  fill($("fSize"),"Tutti i numeri",sz);
+  $("costs").textContent=showCosts?"Nascondi costi":"Mostra costi";$("costs").setAttribute("aria-pressed",showCosts);
+  $("vAct").setAttribute("aria-pressed",!archive);$("vArc").setAttribute("aria-pressed",archive);
+  $("vArc").textContent="Archivio ("+items.filter(s=>s.archiviato).length+")";
+  const list=filtered(),sum=k=>list.reduce((a,s)=>a+(s[k]||0)*pairs(s),0);
+  const st=[["Articoli",list.length],["Paia",list.reduce((a,s)=>a+pairs(s),0)],["Valore di acquisto",eur(sum("acquisto"))],["Valore di vendita",eur(sum("vendita"))]];
+  $("stats").replaceChildren(...st.map(([l,v])=>h("div",null,h("span",null,l),h("b",null,String(v)))));
+  if(!loaded)return;
+  $("grid").replaceChildren(...(list.length?list.map(card):[h("div",{class:"empty"},h("h2",null,inView().length?"Nessun risultato":archive?"L'archivio è vuoto":items.length?"Nessun articolo in magazzino":"Il magazzino è vuoto"),h("p",null,inView().length?"Cambia la ricerca o i filtri.":archive?"Per archiviare un articolo, aprilo e tocca “Archivia articolo”.":"Tocca “+ Nuovo articolo” per inserire una scarpa con foto, numeri e prezzi."))]));
+}
+const chips=s=>h("span",{class:"sizes"},(s.numeri||[]).map(x=>h("span",{class:"sz"+(x.q?"":" zero")},x.t,h("small",null,x.q+" pz"))));
+function card(s){return h("button",{class:"shoe",onclick:()=>detail(s.id)},photo(s,"ph"),h("span",null,
+  h("span",{class:"code"},s.codice),h("span",{class:"sub"},[s.tipologia,s.colore].filter(Boolean).join(", ")),
+  h("span",{class:"sub"},"Magazzino: "+(s.posizione||"non indicato")),pairs(s)?chips(s):h("span",{class:"sub err"},"Esaurito"),
+  h("span",{class:"price"},eur(s.vendita)+(showCosts?"  (acquisto "+eur(s.acquisto)+")":""))))}
+
+let openId=null;
+function openSheet(...kids){$("panel").replaceChildren(...kids);$("sheet").hidden=false;$("sheet").scrollTop=0;document.body.style.overflow="hidden"}
+function closeSheet(){openId=null;$("sheet").hidden=true;document.body.style.overflow="";$("panel").replaceChildren()}
+const clean=s=>{const {id,...d}=s;return d};
+const queues={},pending={};
+function setQty(id,t,delta){
+  const s=items.find(x=>x.id===id);if(!s)return;
+  const base=pending[id]||s;
+  const next={...clean(base),numeri:base.numeri.map(x=>x.t===t?{t,q:Math.max(0,x.q+delta)}:{...x}),modificato:Date.now()};
+  pending[id]=next;items=items.map(x=>x.id===id?{id,...next}:x);render();detail(id,true);
+  queues[id]=(queues[id]||Promise.resolve()).then(()=>db.collection("scarpe").doc(id).set(next)).then(()=>{if(pending[id]===next)delete pending[id]})
+   .catch(()=>{delete pending[id];const m=$("dErr");if(m)m.textContent="Quantità non salvata. Controlla la connessione e riprova.";$("msg").textContent="Una modifica non è stata salvata. Controlla le quantità."});
+}
+function detail(id,keep){
+  const s=items.find(x=>x.id===id);if(!s){closeSheet();return}
+  const y=$("sheet").scrollTop;openId=id;
+  const dl=h("dl",null);[["Tipologia",s.tipologia],["Colore",s.colore],["Fornitore",s.fornitore],["Posizione in magazzino",s.posizione],["Prezzo di vendita",eur(s.vendita)],
+   ...(showCosts?[["Prezzo di acquisto",eur(s.acquisto)],["Margine al paio",s.acquisto!=null&&s.vendita!=null?eur(s.vendita-s.acquisto):"—"]]:[]),["Note",s.note]]
+   .forEach(([k,v])=>{if(v)dl.append(h("dt",null,k),h("dd",null,v))});
+  let armed=false;
+  const del=h("button",{class:"danger",onclick:async()=>{if(!armed){armed=true;del.textContent="Tocca di nuovo per eliminare";return}del.disabled=true;
+    try{await (queues[id]||Promise.resolve());await db.collection("scarpe").doc(id).delete();dropPhoto(s.foto,id);items=items.filter(x=>x.id!==id);closeSheet();render()}catch(e){del.disabled=false;$("dErr").textContent="Eliminazione non riuscita. Riprova."}}},"Elimina articolo");
+  const arch=h("button",{onclick:async()=>{arch.disabled=true;$("dErr").textContent="";
+    try{await (queues[id]||Promise.resolve());const cur=items.find(x=>x.id===id);if(!cur)return;const next={...clean(cur),archiviato:!cur.archiviato,modificato:Date.now()};
+      await db.collection("scarpe").doc(id).set(next);items=items.map(x=>x.id===id?{id,...next}:x);closeSheet();render();$("msg").textContent=next.archiviato?"Articolo spostato in Archivio.":"Articolo riportato in magazzino."}
+    catch(e){arch.disabled=false;$("dErr").textContent="Operazione non riuscita. Riprova."}}},s.archiviato?"Ripristina in magazzino":"Archivia articolo");
+  openSheet(h("div",{class:"top"},h("button",{onclick:closeSheet},"‹ Indietro"),h("button",{class:"primary",onclick:()=>edit(s)},"Modifica")),
+    h("div",{class:"stack"},h("h2",null,s.codice),s.archiviato?h("p",{class:"err"},"Articolo archiviato"):null,photoSrc(s.foto)?photo(s,"big"):null,
+    h("div",null,h("span",{class:"lab"},"Numeri disponibili ("+pairs(s)+" paia). Usa − quando vendi un paio."),
+      (s.numeri||[]).map(x=>h("div",{class:"row"},h("b",null,x.t),h("button",{"aria-label":"Togli un paio del "+x.t,disabled:!x.q,onclick:()=>setQty(id,x.t,-1)},"−"),h("output",null,String(x.q)),h("button",{"aria-label":"Aggiungi un paio del "+x.t,onclick:()=>setQty(id,x.t,1)},"+"),h("span")))),
+    dl,h("p",{class:"err",id:"dErr",role:"alert"}),h("button",{onclick:()=>edit({...s,id:null,archiviato:false,foto:null,colore:"",numeri:s.numeri.map(x=>({t:x.t,q:0}))})},"Duplica per un altro colore"),arch,del));
+  if(keep)$("sheet").scrollTop=y;
+}
+function dropPhoto(f,exceptId){if(assets&&f&&!f.startsWith("data:")&&!items.some(x=>x.id!==exceptId&&x.foto===f))assets.delete(f).catch(()=>{})}
+
+function shrink(file,max,q){return new Promise((ok,no)=>{const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?ok({blob:b,data:c.toDataURL("image/jpeg",q)}):no(),"image/jpeg",q)};
+  img.onerror=()=>{URL.revokeObjectURL(url);no()};img.src=url})}
+
+function edit(s){
+  s=s||{numeri:[]};openId=null;
+  let sizes=(s.numeri||[]).map(x=>({...x})),newPhoto=null,removed=false,processing=false;
+  const f=(label,name,val,extra)=>h("label",null,label,h("input",{id:"f_"+name,value:val??"",autocomplete:"off",...extra}));
+  const sugg=(id,vals)=>h("datalist",{id},vals.map(v=>h("option",{value:v})));
+  const suggest=(label,name,val,key,extra)=>{const field=f(label,name,val,extra),input=field.querySelector("input"),box=h("div",{class:"hints",role:"group","aria-label":"Suggerimenti "+label});
+    const draw=()=>{const q=input.value.trim().toLowerCase(),seen=new Map();
+      items.forEach(x=>{const v=(x[key]||"").trim(),k=v.toLowerCase();if(!v)return;const o=seen.get(k)||{v,n:0};o.n++;seen.set(k,o)});
+      const all=[...seen.values()].sort((a,b)=>b.n-a.n||a.v.localeCompare(b.v,"it"));
+      const exact=seen.has(q);const list=all.filter(o=>exact||!q||o.v.toLowerCase().includes(q)).slice(0,8);
+      box.replaceChildren(...list.map(o=>h("button",{type:"button","aria-pressed":String(o.v.toLowerCase()===q),onclick:()=>{input.value=o.v;draw()}},o.v)));box.hidden=!list.length};
+    input.addEventListener("input",draw);draw();return h("div",null,field,box)};
+  const prev=h("div",null),err=h("p",{class:"err",role:"alert"});
+  const drawPhoto=src=>prev.replaceChildren(src?h("img",{class:"big",src,alt:"Anteprima foto"}):"");
+  drawPhoto(photoSrc(s.foto));
+  const save=h("button",{type:"submit",class:"primary"},"Salva articolo");
+  const pick=h("input",{type:"file",accept:"image/*",id:"f_foto",onchange:async e=>{const file=e.target.files[0];if(!file)return;processing=true;save.disabled=true;err.textContent="";
+    try{newPhoto=await shrink(file,1200,.82);newPhoto.file=file;removed=false;drawPhoto(newPhoto.data)}catch(x){err.textContent="Non riesco a leggere questa foto. Prova con un'altra immagine."}processing=false;save.disabled=false}});
+  const rows=h("div"),quick=h("div",{class:"chips"});
+  const addSize=t=>{if(!sizes.some(x=>x.t===t))sizes.push({t,q:1});sortSizes(sizes);drawSizes()};
+  function drawSizes(){
+    rows.replaceChildren(...sizes.map(x=>h("div",{class:"row"},h("b",null,x.t),h("button",{type:"button","aria-label":"Meno "+x.t,onclick:()=>{x.q=Math.max(0,x.q-1);drawSizes()}},"−"),h("output",null,String(x.q)),h("button",{type:"button","aria-label":"Più "+x.t,onclick:()=>{x.q++;drawSizes()}},"+"),h("button",{type:"button",class:"rm",onclick:()=>{sizes=sizes.filter(y=>y!==x);drawSizes()}},"Rimuovi"))));
+    quick.replaceChildren(...Array.from({length:13},(_,i)=>String(35+i)).map(t=>h("button",{type:"button","aria-pressed":String(sizes.some(x=>x.t===t)),onclick:()=>addSize(t)},t)));
+  }
+  drawSizes();
+  const other=h("input",{id:"f_altro",placeholder:"Altro numero, es. 28 o 38,5",inputmode:"decimal","aria-label":"Altro numero"});
+  const addOther=()=>{const t=other.value.trim().replace(".",",");if(t){addSize(t.slice(0,8));other.value=""}};
+  other.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addOther()}};
+  const note=h("textarea",{id:"f_note",rows:"2"});note.value=s.note||"";
+  const form=h("form",{novalidate:true},
+    h("div",null,h("label",null,"Foto (scatta o scegli dalla libreria)",pick),prev,h("button",{type:"button",onclick:()=>{newPhoto=null;removed=true;pick.value="";drawPhoto(null)}},"Togli foto")),
+    h("div",{class:"two"},f("Codice articolo *","codice",s.codice),f("Tipologia di scarpa","tipologia",s.tipologia,{list:"dlT"}),suggest("Colore","colore",s.colore,"colore"),suggest("Fornitore","fornitore",s.fornitore,"fornitore")),
+    sugg("dlT",[...new Set([...uniq("tipologia"),...TYPES])]),
+    h("div",{class:"pair"},f("Prezzo di acquisto €","acquisto",s.acquisto!=null?String(s.acquisto).replace(".",","):"",{inputmode:"decimal"}),f("Prezzo di vendita €","vendita",s.vendita!=null?String(s.vendita).replace(".",","):"",{inputmode:"decimal"})),
+    suggest("Posizione in magazzino","posizione",s.posizione,"posizione",{placeholder:"es. Scaffale B, ripiano 3"}),
+    h("div",null,h("span",{class:"lab"},"Numeri disponibili: tocca un numero, poi regola le paia"),quick,h("div",{class:"add"},other,h("button",{type:"button",onclick:addOther},"Aggiungi")),rows),
+    h("label",null,"Note",note),err,save);
+  form.onsubmit=async e=>{e.preventDefault();if(processing||save.disabled)return;addOther();
+    const v=n=>$("f_"+n).value.trim(),a=parsePrice(v("acquisto")),p=parsePrice(v("vendita"));
+    if(!v("codice")){err.textContent="Inserisci il codice articolo.";return}
+    if(Number.isNaN(a)||Number.isNaN(p)){err.textContent="Controlla i prezzi: scrivi solo numeri, es. 49,90.";return}
+    save.disabled=true;save.textContent="Salvataggio…";err.textContent="";
+    let foto=removed?null:s.foto||null,uploaded=null;
+    try{
+      if(newPhoto){
+        if(assets){uploaded=(await assets.upload(newPhoto.blob,{type:"image/jpeg"})).id;foto=uploaded}
+        else{foto=(await shrink(newPhoto.file,900,.78)).data}
+      }
+      const ref=s.id?db.collection("scarpe").doc(s.id):db.collection("scarpe").doc();
+      if(s.id)await (queues[s.id]||Promise.resolve());
+      const data={codice:v("codice"),tipologia:v("tipologia"),colore:v("colore"),fornitore:v("fornitore"),posizione:v("posizione"),acquisto:a,vendita:p,numeri:sizes,note:note.value.trim(),foto,archiviato:!!(items.find(x=>x.id===s.id)||s).archiviato,modificato:Date.now()};
+      await ref.set(data);
+      const old=s.id?s.foto:null;
+      items=[{id:ref.id,...data},...items.filter(x=>x.id!==ref.id)];
+      if(old&&old!==foto)dropPhoto(old,ref.id);
+      archive=data.archiviato;render();detail(ref.id);
+    }catch(x){if(uploaded)assets.delete(uploaded).catch(()=>{});save.disabled=false;save.textContent="Salva articolo";
+      err.textContent=x&&x.code==="quota_exceeded"||x&&x.code==="quota_or_state"?"Spazio esaurito. Elimina articoli o foto che non servono più.":"Salvataggio non riuscito. Controlla la connessione e riprova."}
+  };
+  openSheet(h("div",{class:"top"},h("button",{onclick:()=>s.id?detail(s.id):closeSheet()},"Annulla"),h("h2",null,s.id?"Modifica articolo":"Nuovo articolo")),form);
+}
+function csv(){const cell=v=>{let t=v==null?"":String(v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+  const num=n=>n==null?"":n.toFixed(2).replace(".",",");
+  const out=[["Codice","Tipologia","Colore","Fornitore","Posizione","Prezzo acquisto","Prezzo vendita","Numero","Paia","Note","Archiviato"]];
+  items.forEach(s=>(s.numeri.length?s.numeri:[{t:"",q:0}]).forEach(x=>out.push([s.codice,s.tipologia,s.colore,s.fornitore,s.posizione,num(s.acquisto),num(s.vendita),x.t,x.q,s.note,s.archiviato?"Sì":"No"])));
+  return "\ufeff"+out.map(r=>r.map(cell).join(";")).join("\r\n")}
+$("export").onclick=async()=>{try{await downloads.save({filename:"inventario-scarpe.csv",data:csv()});$("msg").textContent=""}catch(e){if(e.code!=="declined")$("msg").textContent="Esportazione non riuscita. Riprova tra poco."}};
+$("new").onclick=()=>edit();
+const setView=a=>{archive=a;["q","fType","fSup","fSize"].forEach(i=>$(i).value="");render()};
+$("vAct").onclick=()=>setView(false);$("vArc").onclick=()=>setView(true);
+$("costs").onclick=()=>{showCosts=!showCosts;try{localStorage.setItem("costi",showCosts?"1":"0")}catch(e){}render()};
+["q","fType","fSup","fSize"].forEach(i=>$(i).addEventListener("input",render));
+render();
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+let idb;
+function tx(work){return new Promise((ok,no)=>{const t=idb.transaction("scarpe","readwrite");work(t.objectStore("scarpe"));t.oncomplete=()=>ok();
+  const fail=()=>{const e=new Error("salvataggio");if(t.error&&t.error.name==="QuotaExceededError")e.code="quota_exceeded";no(e)};t.onabort=fail})}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const localDb={collection:()=>({doc:id=>{id=id||newId();return{id,set:d=>tx(st=>st.put({...d,id})),delete:()=>tx(st=>st.delete(id))}}})};
+
+async function share(name,text,type){
+  const file=new File([text],name,{type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})&&/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1){await navigator.share({files:[file]});return}
+  const url=URL.createObjectURL(file),a=h("a",{href:url,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+downloads={save:async r=>{try{await share(r.filename,r.data,"text/csv")}catch(e){if(e.name==="AbortError")e={code:"declined"};throw e}}};
+
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function showLast(){let d=null;try{d=localStorage.getItem("ultimaCopia")}catch(e){}$("lastB").textContent=d?"Ultima copia avviata il "+d+".":"Non hai ancora salvato una copia da questo dispositivo."}
+$("bSave").onclick=async()=>{try{await share("copia-scarpe-"+today()+".json",JSON.stringify({app:"inventario-scarpe",versione:1,articoli:items}),"application/json");
+  try{localStorage.setItem("ultimaCopia",new Date().toLocaleDateString("it-IT"))}catch(e){}showLast()}catch(e){if(e.name!=="AbortError")$("msg").textContent="Copia non salvata. Riprova."}};
+
+const str=v=>typeof v==="string"?v:"";
+const price=v=>typeof v==="number"&&isFinite(v)&&v>=0?v:null;
+function normal(x){if(!x||!str(x.codice)||!Array.isArray(x.numeri))throw new Error("formato");
+  return{id:str(x.id)||newId(),codice:x.codice,tipologia:str(x.tipologia),colore:str(x.colore),fornitore:str(x.fornitore),posizione:str(x.posizione),note:str(x.note),
+    acquisto:price(x.acquisto),vendita:price(x.vendita),archiviato:!!x.archiviato,modificato:+x.modificato||Date.now(),
+    foto:str(x.foto).startsWith("data:image/")?x.foto:null,numeri:x.numeri.map(n=>({t:String(n.t),q:Math.max(0,Math.floor(+n.q)||0)}))}}
+let waiting=null;
+$("bLoad").onclick=()=>$("inLoad").click();
+$("inLoad").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.app!=="inventario-scarpe")throw 0;waiting=j.articoli.map(normal);
+    $("confirmText").textContent="La copia contiene "+waiting.length+" articoli. Sostituirà i "+items.length+" articoli presenti su questo dispositivo.";$("confirm").hidden=false}
+  catch(x){$("confirm").hidden=true;$("msg").textContent="Questo file non è una copia valida dell'inventario."}};
+$("no").onclick=()=>{waiting=null;$("confirm").hidden=true};
+$("yes").onclick=async()=>{const list=waiting;if(!list)return;waiting=null;$("confirm").hidden=true;
+  try{await tx(st=>{st.clear();list.forEach(x=>st.put(x))});items=list.slice();items.sort((a,b)=>b.modificato-a.modificato);render();$("msg").textContent="Copia ripristinata."}
+  catch(x){$("msg").textContent="Ripristino non riuscito. I dati precedenti non sono stati modificati."}};
+
+function parseCsv(t){const rows=[[]];let c="",quoted=false;t=t.replace(/^﻿/,"");
+  for(let i=0;i<t.length;i++){const ch=t[i];if(quoted){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else quoted=false}else c+=ch}
+    else if(ch==='"')quoted=true;else if(ch===";"){rows[rows.length-1].push(c);c=""}else if(ch==="\n"){rows[rows.length-1].push(c);c="";rows.push([])}else if(ch!=="\r")c+=ch}
+  rows[rows.length-1].push(c);return rows.filter(r=>r.some(x=>x!==""))}
+$("bCsv").onclick=()=>$("inCsv").click();
+$("inCsv").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const [head,...rows]=parseCsv(await f.text());
+    const names=["Codice","Tipologia","Colore","Fornitore","Posizione","Prezzo acquisto","Prezzo vendita","Numero","Paia","Note","Archiviato"];
+    if(!head||names.slice(0,10).some((n,i)=>head[i]!==n))throw 0;
+    const groups=new Map();
+    rows.forEach(r=>{const v=r.map(x=>/^'[=+\-@\t\r]/.test(x)?x.slice(1):x),key=JSON.stringify([...v.slice(0,7),v[9],v[10]]);
+      if(!groups.has(key))groups.set(key,{codice:v[0],tipologia:v[1],colore:v[2],fornitore:v[3],posizione:v[4],acquisto:v[5]?parsePrice(v[5]):null,vendita:v[6]?parsePrice(v[6]):null,note:v[9],archiviato:v[10]==="Sì",numeri:[]});
+      if(v[7])groups.get(key).numeri.push({t:v[7],q:v[8]})});
+    const k=s=>(s.codice+"|"+s.colore).toLowerCase(),have=new Set(items.map(k));
+    const all=[...groups.values()].map(normal),add=all.filter(x=>!have.has(k(x)));
+    await tx(st=>add.forEach(x=>st.put(x)));items=[...add,...items];render();
+    $("msg").textContent="Importati "+add.length+" articoli, senza foto. Saltati perché già presenti: "+(all.length-add.length)+"."}
+  catch(x){$("msg").textContent="Importazione non riuscita. Usa il file creato con “Esporta”."}};
+
+(async()=>{
+  try{const o=indexedDB.open("inventario-scarpe",1);o.onupgradeneeded=()=>o.result.createObjectStore("scarpe",{keyPath:"id"});idb=await req(o);
+    items=await req(idb.transaction("scarpe").objectStore("scarpe").getAll());items.sort((a,b)=>(b.modificato||0)-(a.modificato||0));
+    db=localDb;loaded=true;$("new").disabled=false;$("export").hidden=false;$("msg").textContent="";showLast();render();
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  }catch(e){$("msg").textContent="Il dispositivo non permette di salvare i dati. Non usare la navigazione privata."}
+  if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+})();
+</script>
+</body></html>
