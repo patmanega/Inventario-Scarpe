@@ -60,7 +60,8 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;margin:0}d
 .backup{margin-top:32px;border-top:2px solid var(--fg);padding-top:16px}
 .views{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .views button[aria-pressed="true"],.hints button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
-.hints{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.hints button{font-weight:500;font-size:14px;max-width:100%;overflow-wrap:anywhere}
+.hints{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.hints button{min-height:34px;padding:0 10px;font-weight:500;font-size:13px;max-width:100%;overflow-wrap:anywhere;white-space:nowrap}
+.hints.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}.hints.scroll button{flex:none}
 </style></head><body>
 <div class="wrap">
   <div class="top"><h1>Inventario Scarpe</h1>
@@ -86,7 +87,6 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;margin:0}d
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const TYPES=["Sneaker","Décolleté","Ballerina","Mocassino","Stivale","Stivaletto","Sandalo","Ciabatta","Elegante uomo","Sportiva","Bambino"];
 let items=[],db=null,assets=null,downloads=null,showCosts=false,loaded=false,archive=false;
 try{showCosts=localStorage.getItem("costi")==="1"}catch(e){}
 function h(tag,props,...kids){const e=document.createElement(tag);for(const k in props||{}){const v=props[k];if(k.startsWith("on"))e[k]=v;else if(k==="class")e.className=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
@@ -166,11 +166,11 @@ function edit(s){
   let sizes=(s.numeri||[]).map(x=>({...x})),newPhoto=null,removed=false,processing=false;
   const f=(label,name,val,extra)=>h("label",null,label,h("input",{id:"f_"+name,value:val??"",autocomplete:"off",...extra}));
   const sugg=(id,vals)=>h("datalist",{id},vals.map(v=>h("option",{value:v})));
-  const suggest=(label,name,val,key,extra)=>{const field=f(label,name,val,extra),input=field.querySelector("input"),box=h("div",{class:"hints",role:"group","aria-label":"Suggerimenti "+label});
+  const suggest=(label,name,val,key,extra,row)=>{const field=f(label,name,val,extra),input=field.querySelector("input"),box=h("div",{class:"hints"+(row?" scroll":""),role:"group","aria-label":"Suggerimenti "+label});
     const draw=()=>{const q=input.value.trim().toLowerCase(),seen=new Map();
       items.forEach(x=>{const v=(x[key]||"").trim(),k=v.toLowerCase();if(!v)return;const o=seen.get(k)||{v,n:0};o.n++;seen.set(k,o)});
       const all=[...seen.values()].sort((a,b)=>b.n-a.n||a.v.localeCompare(b.v,"it"));
-      const exact=seen.has(q);const list=all.filter(o=>exact||!q||o.v.toLowerCase().includes(q)).slice(0,8);
+      const exact=seen.has(q);const list=all.filter(o=>exact||!q||o.v.toLowerCase().includes(q)).slice(0,row?14:8);
       box.replaceChildren(...list.map(o=>h("button",{type:"button","aria-pressed":String(o.v.toLowerCase()===q),onclick:()=>{input.value=o.v;draw()}},o.v)));box.hidden=!list.length};
     input.addEventListener("input",draw);draw();return h("div",null,field,box)};
   const prev=h("div",null),err=h("p",{class:"err",role:"alert"});
@@ -192,8 +192,8 @@ function edit(s){
   const note=h("textarea",{id:"f_note",rows:"2"});note.value=s.note||"";
   const form=h("form",{novalidate:true},
     h("div",null,h("label",null,"Foto (scatta o scegli dalla libreria)",pick),prev,h("button",{type:"button",onclick:()=>{newPhoto=null;removed=true;pick.value="";drawPhoto(null)}},"Togli foto")),
-    h("div",{class:"two"},f("Codice articolo *","codice",s.codice),f("Tipologia di scarpa","tipologia",s.tipologia,{list:"dlT"}),suggest("Colore","colore",s.colore,"colore"),suggest("Fornitore","fornitore",s.fornitore,"fornitore")),
-    sugg("dlT",[...new Set([...uniq("tipologia"),...TYPES])]),
+    h("div",{class:"two"},f("Codice articolo *","codice",s.codice),suggest("Tipologia di scarpa","tipologia",s.tipologia,"tipologia",null,true),suggest("Colore","colore",s.colore,"colore"),suggest("Fornitore","fornitore",s.fornitore,"fornitore")),
+    
     h("div",{class:"pair"},f("Prezzo di acquisto €","acquisto",s.acquisto!=null?String(s.acquisto).replace(".",","):"",{inputmode:"decimal"}),f("Prezzo di vendita €","vendita",s.vendita!=null?String(s.vendita).replace(".",","):"",{inputmode:"decimal"})),
     suggest("Posizione in magazzino","posizione",s.posizione,"posizione",{placeholder:"es. Scaffale B, ripiano 3"}),
     h("div",null,h("span",{class:"lab"},"Numeri disponibili: tocca un numero, poi regola le paia"),quick,h("div",{class:"add"},other,h("button",{type:"button",onclick:addOther},"Aggiungi")),rows),
