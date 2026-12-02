@@ -58,27 +58,28 @@ label,.lab{display:block;font-weight:600;font-size:14px}label input,label select
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;margin:0}dt{color:var(--muted)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .err{color:var(--bad);font-weight:600}
 .backup{margin-top:32px;border-top:2px solid var(--fg);padding-top:16px}
-.langbar{display:flex;justify-content:flex-end;margin-bottom:10px}.langbar button{min-height:38px;padding:0 16px;font-size:15px;border-radius:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.langbar{display:flex}.langbar button{min-height:38px;padding:0 16px;font-size:15px;border-radius:0}
 .langbar button:first-child{border-radius:8px 0 0 8px}.langbar button:last-child{border-radius:0 8px 8px 0;border-left:0}
 .langbar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .views{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .views button[aria-pressed="true"],.hints button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+#sort{grid-column:1/-1}
 .hints{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.hints button{min-height:34px;padding:0 10px;font-weight:500;font-size:13px;max-width:100%;overflow-wrap:anywhere;white-space:nowrap}
 .hints.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}.hints.scroll button{flex:none}
 </style></head><body>
 <div class="wrap">
-  <div class="langbar" role="group" aria-label="Lingua / 语言"><button id="lIt" aria-pressed="true">Italiano</button><button id="lZh" aria-pressed="false">中文</button></div>
+  <div class="topbar"><button id="toBackup" data-i>↓ Vai al backup</button><div class="langbar" role="group" aria-label="Lingua / 语言"><button id="lIt" aria-pressed="true">Italiano</button><button id="lZh" aria-pressed="false">中文</button></div></div>
   <div class="top"><h1 data-i>Inventario Scarpe</h1>
     <div class="tools"><button id="costs" aria-pressed="false">Mostra costi</button><button id="export" data-i hidden>Esporta Excel</button><button id="new" class="primary" data-i disabled>+ Nuovo articolo</button></div></div>
   <div class="views" role="group" aria-label="Elenco" data-al="Elenco"><button id="vAct" aria-pressed="true" data-i>In magazzino</button><button id="vArc" aria-pressed="false">Archivio</button></div>
   <div class="stats" id="stats"></div>
   <div class="filters">
     <input id="q" type="search" placeholder="Cerca codice, colore, fornitore, posizione" data-ph="Cerca codice, colore, fornitore, posizione" aria-label="Cerca" data-al="Cerca">
-    <select id="fType" aria-label="Tipologia" data-al="Tipologia"></select><select id="fSub" aria-label="Sottocategoria" data-al="Sottocategoria"></select><select id="fSup" aria-label="Fornitore" data-al="Fornitore"></select><select id="fPos" aria-label="Posizione in magazzino" data-al="Posizione in magazzino"></select>
+    <select id="fType" aria-label="Tipologia" data-al="Tipologia"></select><select id="fSub" aria-label="Sottocategoria" data-al="Sottocategoria"></select><select id="fSup" aria-label="Fornitore" data-al="Fornitore"></select><select id="fPos" aria-label="Posizione in magazzino" data-al="Posizione in magazzino"></select><select id="sort" aria-label="Ordina per" data-al="Ordina per"></select>
   </div>
   <div id="msg" role="status">Carico l'inventario…</div>
   <div id="grid"></div>
-  <section class="backup"><h2 data-i>Copie di sicurezza</h2>
+  <section class="backup" id="backup"><h2 data-i>Copie di sicurezza</h2>
     <p data-i>I dati sono salvati solo su questo dispositivo. Per passarli tra Windows, iPad e iPhone, esporta il backup su uno e importalo sull'altro, per esempio tramite iCloud Drive.</p>
     <p data-i>Su Windows il file viene scaricato dal browser, di solito nella cartella Download. Su iPhone e iPad scegli “Salva su File”.</p>
     <p id="lastB"></p>
@@ -118,7 +119,7 @@ const ZH={
 "Inserisci il codice articolo.":"请输入货号。","Controlla i prezzi: scrivi solo numeri, es. 49,90.":"请检查价格:只能填写数字,例如 49.90。","Salvataggio…":"正在保存…",
 "Spazio esaurito. Elimina articoli o foto che non servono più.":"存储空间已满。请删除不再需要的商品或照片。","Salvataggio non riuscito. Controlla la connessione e riprova.":"保存失败。请检查网络后重试。",
 "Annulla":"取消","Modifica articolo":"编辑商品","Nuovo articolo":"新增商品","Esportazione non riuscita. Riprova tra poco.":"导出失败,请稍后重试。",
-"Backup":"备份","Il file JSON contiene tutti gli articoli, anche archiviati, con foto e prezzi.":"JSON 文件包含所有商品(含已归档),以及照片和价格。",
+"Backup":"备份","↓ Vai al backup":"↓ 前往备份","Ordina per":"排序方式","Ultima modifica: dal più recente":"最近修改:由新到旧","Ultima modifica: dal meno recente":"最近修改:由旧到新","Creazione: dal più recente":"创建时间:由新到旧","Creazione: dal meno recente":"创建时间:由旧到新","Codice: A–Z":"货号:A–Z","Creato il":"创建时间","Ultima modifica":"最近修改","non registrata":"未记录","Creato: {0}":"创建:{0}","Modificato: {0}":"修改:{0}","Il file JSON contiene tutti gli articoli, anche archiviati, con foto e prezzi.":"JSON 文件包含所有商品(含已归档),以及照片和价格。",
 "Esporta backup (JSON)":"导出备份 (JSON)","Importa backup (JSON)":"导入备份 (JSON)","Sostituisci tutto":"全部替换",
 "Ci sono troppi articoli per creare un backup completo da qui.":"商品过多,无法在此创建完整备份。","Preparo il backup: {0} di {1}…":"正在准备备份:{0}/{1}…",
 "Backup salvato: {0} ({1} articoli).":"备份已保存:{0}({1} 件商品)。",
@@ -147,10 +148,17 @@ function applyStatic(){document.documentElement.lang=lang==="zh"?"zh-CN":"it";
   document.querySelectorAll("[data-al]").forEach(e=>e.setAttribute("aria-label",t(e.dataset.al)));
   $("lIt").setAttribute("aria-pressed",String(lang==="it"));$("lZh").setAttribute("aria-pressed",String(lang==="zh"));
   if(!loaded)$("msg").textContent=t("Carico l'inventario…");
+  const so=$("sort");so.replaceChildren(...SORTS.map(([v,l])=>h("option",{value:v},t(l))));so.value=sortBy;
   if(typeof showLast==="function")showLast()}
 function setLang(l){lang=l;try{localStorage.setItem("lingua",l)}catch(e){}applyStatic();render();if(openId&&!$("sheet").hidden)detail(openId,true)}
 let items=[],db=null,assets=null,downloads=null,showCosts=false,loaded=false,archive=false;
 try{showCosts=localStorage.getItem("costi")==="1"}catch(e){}
+const SORTS=[["mod-desc","Ultima modifica: dal più recente"],["mod-asc","Ultima modifica: dal meno recente"],["cre-desc","Creazione: dal più recente"],["cre-asc","Creazione: dal meno recente"],["cod-asc","Codice: A–Z"]];
+let sortBy="mod-desc";try{const o=localStorage.getItem("ordine");if(SORTS.some(x=>x[0]===o))sortBy=o}catch(e){}
+const dt=(ms,full)=>ms?new Date(ms).toLocaleString(lang==="zh"?"zh-CN":"it-IT",full?{dateStyle:"medium",timeStyle:"short"}:{day:"2-digit",month:"2-digit",year:"numeric"}):null;
+const isoL=ms=>{if(!ms)return"";const d=new Date(ms),z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+":"+z(d.getMinutes())};
+const sorted=l=>{const [f,d]=sortBy.split("-"),v=s=>f==="mod"?(s.modificato||0):(s.creato||0);
+  return l.slice().sort(f==="cod"?(a,b)=>(a.codice||"").localeCompare(b.codice||"",loc(),{numeric:true}):(a,b)=>{const x=v(a),y=v(b);if(f==="cre"&&(!x||!y))return !x&&!y?0:!x?1:-1;return d==="desc"?y-x:x-y})};
 function h(tag,props,...kids){const e=document.createElement(tag);for(const k in props||{}){const v=props[k];if(k.startsWith("on"))e[k]=v;else if(k==="class")e.className=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
 const eur=n=>n==null?"—":new Intl.NumberFormat(lang==="zh"?"zh-CN":"it-IT",{style:"currency",currency:"EUR"}).format(n);
 const pairs=s=>(s.numeri||[]).reduce((a,x)=>a+x.q,0);
@@ -172,7 +180,7 @@ function render(){
   $("costs").textContent=t(showCosts?"Nascondi costi":"Mostra costi");$("costs").setAttribute("aria-pressed",showCosts);
   $("vAct").setAttribute("aria-pressed",!archive);$("vArc").setAttribute("aria-pressed",archive);
   $("vArc").textContent=t("Archivio ({0})",items.filter(s=>s.archiviato).length);
-  const list=filtered(),sum=k=>list.reduce((a,s)=>a+(s[k]||0)*pairs(s),0);
+  const list=sorted(filtered()),sum=k=>list.reduce((a,s)=>a+(s[k]||0)*pairs(s),0);
   const st=[[t("Articoli"),list.length],[t("Paia"),list.reduce((a,s)=>a+pairs(s),0)],[t("Valore di acquisto"),eur(sum("acquisto"))],[t("Valore di vendita"),eur(sum("vendita"))]];
   $("stats").replaceChildren(...st.map(([l,v])=>h("div",null,h("span",null,l),h("b",null,String(v)))));
   if(!loaded)return;
@@ -181,7 +189,7 @@ function render(){
 const chips=s=>h("span",{class:"sizes"},(s.numeri||[]).map(x=>h("span",{class:"sz"+(x.q?"":" zero")},x.t,h("small",null,t("{0} pz",x.q)))));
 function card(s){return h("button",{class:"shoe",onclick:()=>detail(s.id)},photo(s,"ph"),h("span",null,
   h("span",{class:"code"},s.codice),h("span",{class:"sub"},[s.tipologia,s.sottocategoria,s.colore].filter(Boolean).join(", ")),
-  h("span",{class:"sub"},t("Magazzino: {0}",s.posizione||t("non indicato"))),pairs(s)?chips(s):h("span",{class:"sub err"},t("Esaurito")),
+  h("span",{class:"sub"},t("Magazzino: {0}",s.posizione||t("non indicato"))),h("span",{class:"sub"},sortBy.startsWith("cre")?t("Creato: {0}",dt(s.creato)||"—"):t("Modificato: {0}",dt(s.modificato)||"—")),pairs(s)?chips(s):h("span",{class:"sub err"},t("Esaurito")),
   h("span",{class:"price"},eur(s.vendita)+(showCosts?t("  (acquisto {0})",eur(s.acquisto)):""))))}
 
 let openId=null;
@@ -201,7 +209,7 @@ function detail(id,keep){
   const s=items.find(x=>x.id===id);if(!s){closeSheet();return}
   const y=$("sheet").scrollTop;openId=id;
   const dl=h("dl",null);[[t("Tipologia"),s.tipologia],[t("Sottocategoria"),s.sottocategoria],[t("Colore"),s.colore],[t("Fornitore"),s.fornitore],[t("Posizione in magazzino"),s.posizione],[t("Prezzo di vendita"),eur(s.vendita)],
-   ...(showCosts?[[t("Prezzo di acquisto"),eur(s.acquisto)],[t("Margine al paio"),s.acquisto!=null&&s.vendita!=null?eur(s.vendita-s.acquisto):"—"]]:[]),[t("Note"),s.note]]
+   ...(showCosts?[[t("Prezzo di acquisto"),eur(s.acquisto)],[t("Margine al paio"),s.acquisto!=null&&s.vendita!=null?eur(s.vendita-s.acquisto):"—"]]:[]),[t("Note"),s.note],[t("Creato il"),dt(s.creato,true)||t("non registrata")],[t("Ultima modifica"),dt(s.modificato,true)]]
    .forEach(([k,v])=>{if(v)dl.append(h("dt",null,k),h("dd",null,v))});
   let armed=false;
   const del=h("button",{class:"danger",onclick:async()=>{if(!armed){armed=true;del.textContent=t("Tocca di nuovo per eliminare");return}del.disabled=true;
@@ -274,7 +282,7 @@ function edit(s){
       }
       const ref=s.id?db.collection("scarpe").doc(s.id):db.collection("scarpe").doc();
       if(s.id)await (queues[s.id]||Promise.resolve());
-      const data={codice:v("codice"),tipologia:v("tipologia"),sottocategoria:v("sottocategoria"),colore:v("colore"),fornitore:v("fornitore"),posizione:v("posizione"),acquisto:a,vendita:p,numeri:sizes,note:note.value.trim(),foto,archiviato:!!(items.find(x=>x.id===s.id)||s).archiviato,modificato:Date.now()};
+      const data={codice:v("codice"),tipologia:v("tipologia"),sottocategoria:v("sottocategoria"),colore:v("colore"),fornitore:v("fornitore"),posizione:v("posizione"),acquisto:a,vendita:p,numeri:sizes,note:note.value.trim(),foto,archiviato:!!(items.find(x=>x.id===s.id)||s).archiviato,creato:s.id?((items.find(x=>x.id===s.id)||s).creato||null):Date.now(),modificato:Date.now()};
       await ref.set(data);
       const old=s.id?s.foto:null;
       items=[{id:ref.id,...data},...items.filter(x=>x.id!==ref.id)];
@@ -287,8 +295,8 @@ function edit(s){
 }
 function csv(){const cell=v=>{let t=v==null?"":String(v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
   const num=n=>n==null?"":n.toFixed(2).replace(".",",");
-  const out=[["Codice","Tipologia","Colore","Fornitore","Posizione","Prezzo acquisto","Prezzo vendita","Numero","Paia","Note","Archiviato","Sottocategoria"]];
-  items.forEach(s=>(s.numeri.length?s.numeri:[{t:"",q:0}]).forEach(x=>out.push([s.codice,s.tipologia,s.colore,s.fornitore,s.posizione,num(s.acquisto),num(s.vendita),x.t,x.q,s.note,s.archiviato?"Sì":"No",s.sottocategoria])));
+  const out=[["Codice","Tipologia","Colore","Fornitore","Posizione","Prezzo acquisto","Prezzo vendita","Numero","Paia","Note","Archiviato","Sottocategoria","Creato","Ultima modifica"]];
+  items.forEach(s=>(s.numeri.length?s.numeri:[{t:"",q:0}]).forEach(x=>out.push([s.codice,s.tipologia,s.colore,s.fornitore,s.posizione,num(s.acquisto),num(s.vendita),x.t,x.q,s.note,s.archiviato?"Sì":"No",s.sottocategoria,isoL(s.creato),isoL(s.modificato)])));
   return "\ufeff"+out.map(r=>r.map(cell).join(";")).join("\r\n")}
 $("export").onclick=async()=>{try{await downloads.save({filename:"inventario-scarpe.csv",data:csv()});$("msg").textContent=""}catch(e){if(e.code!=="declined")$("msg").textContent=t("Esportazione non riuscita. Riprova tra poco.")}};
 $("new").onclick=()=>edit();
@@ -296,6 +304,8 @@ const setView=a=>{archive=a;["q","fType","fSub","fSup","fPos"].forEach(i=>$(i).v
 $("vAct").onclick=()=>setView(false);$("vArc").onclick=()=>setView(true);
 $("costs").onclick=()=>{showCosts=!showCosts;try{localStorage.setItem("costi",showCosts?"1":"0")}catch(e){}render()};
 ["q","fType","fSub","fSup","fPos"].forEach(i=>$(i).addEventListener("input",render));
+$("toBackup").onclick=()=>{const b=$("backup");if(b.hidden)return;b.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})};
+$("sort").onchange=()=>{sortBy=$("sort").value;try{localStorage.setItem("ordine",sortBy)}catch(e){}render()};
 $("lIt").onclick=()=>setLang("it");$("lZh").onclick=()=>setLang("zh");
 applyStatic();render();
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -320,7 +330,7 @@ const str=v=>typeof v==="string"?v:"";
 const price=v=>typeof v==="number"&&isFinite(v)&&v>=0?v:null;
 function normal(x){if(!x||!str(x.codice)||!Array.isArray(x.numeri))throw new Error("formato");
   return{id:str(x.id)||newId(),codice:x.codice,tipologia:str(x.tipologia),sottocategoria:str(x.sottocategoria),colore:str(x.colore),fornitore:str(x.fornitore),posizione:str(x.posizione),note:str(x.note),
-    acquisto:price(x.acquisto),vendita:price(x.vendita),archiviato:!!x.archiviato,modificato:+x.modificato||Date.now(),
+    acquisto:price(x.acquisto),vendita:price(x.vendita),archiviato:!!x.archiviato,creato:+x.creato||null,modificato:+x.modificato||Date.now(),
     foto:str(x.foto).startsWith("data:image/")?x.foto:null,numeri:x.numeri.map(n=>({t:String(n.t),q:Math.max(0,Math.floor(+n.q)||0)}))}}
 let waiting=null;
 $("bLoad").onclick=()=>$("inLoad").click();
