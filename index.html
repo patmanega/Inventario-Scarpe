@@ -9,7 +9,7 @@
 <style>
 /* Layout: scaffale di schede (1 colonna iPhone, griglia iPad); la taglia è mostrata come sull'etichetta della scatola */
 :root{--bg:#eef0f3;--card:#fff;--fg:#14171f;--muted:#596070;--line:#d5d9e0;--accent:#1f46c7;--on:#fff;--bad:#b3261e;--warn:#8a5a00;
---body:-apple-system,system-ui,sans-serif;--disp:"Avenir Next Condensed","Arial Narrow",-apple-system,sans-serif}
+--body:-apple-system,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;--disp:"Avenir Next Condensed","Arial Narrow",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1116;--card:#1a1d25;--fg:#eceef3;--muted:#a1a8b8;--line:#2f3441;--accent:#8aa4ff;--on:#0b1030;--bad:#ff8a80;--warn:#e8b352;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0f1116;--card:#1a1d25;--fg:#eceef3;--muted:#a1a8b8;--line:#2f3441;--accent:#8aa4ff;--on:#0b1030;--bad:#ff8a80;--warn:#e8b352;color-scheme:dark}
 *{box-sizing:border-box}
@@ -58,69 +58,131 @@ label,.lab{display:block;font-weight:600;font-size:14px}label input,label select
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;margin:0}dt{color:var(--muted)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .err{color:var(--bad);font-weight:600}
 .backup{margin-top:32px;border-top:2px solid var(--fg);padding-top:16px}
+.langbar{display:flex;justify-content:flex-end;margin-bottom:10px}.langbar button{min-height:38px;padding:0 16px;font-size:15px;border-radius:0}
+.langbar button:first-child{border-radius:8px 0 0 8px}.langbar button:last-child{border-radius:0 8px 8px 0;border-left:0}
+.langbar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .views{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .views button[aria-pressed="true"],.hints button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .hints{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.hints button{min-height:34px;padding:0 10px;font-weight:500;font-size:13px;max-width:100%;overflow-wrap:anywhere;white-space:nowrap}
 .hints.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}.hints.scroll button{flex:none}
 </style></head><body>
 <div class="wrap">
-  <div class="top"><h1>Inventario Scarpe</h1>
-    <div class="tools"><button id="costs" aria-pressed="false">Mostra costi</button><button id="export" hidden>Esporta Excel</button><button id="new" class="primary" disabled>+ Nuovo articolo</button></div></div>
-  <div class="views" role="group" aria-label="Elenco"><button id="vAct" aria-pressed="true">In magazzino</button><button id="vArc" aria-pressed="false">Archivio</button></div>
+  <div class="langbar" role="group" aria-label="Lingua / 语言"><button id="lIt" aria-pressed="true">Italiano</button><button id="lZh" aria-pressed="false">中文</button></div>
+  <div class="top"><h1 data-i>Inventario Scarpe</h1>
+    <div class="tools"><button id="costs" aria-pressed="false">Mostra costi</button><button id="export" data-i hidden>Esporta Excel</button><button id="new" class="primary" data-i disabled>+ Nuovo articolo</button></div></div>
+  <div class="views" role="group" aria-label="Elenco" data-al="Elenco"><button id="vAct" aria-pressed="true" data-i>In magazzino</button><button id="vArc" aria-pressed="false">Archivio</button></div>
   <div class="stats" id="stats"></div>
   <div class="filters">
-    <input id="q" type="search" placeholder="Cerca codice, colore, fornitore, posizione" aria-label="Cerca">
-    <select id="fType" aria-label="Tipologia"></select><select id="fSub" aria-label="Sottocategoria"></select><select id="fSup" aria-label="Fornitore"></select><select id="fPos" aria-label="Posizione in magazzino"></select>
+    <input id="q" type="search" placeholder="Cerca codice, colore, fornitore, posizione" data-ph="Cerca codice, colore, fornitore, posizione" aria-label="Cerca" data-al="Cerca">
+    <select id="fType" aria-label="Tipologia" data-al="Tipologia"></select><select id="fSub" aria-label="Sottocategoria" data-al="Sottocategoria"></select><select id="fSup" aria-label="Fornitore" data-al="Fornitore"></select><select id="fPos" aria-label="Posizione in magazzino" data-al="Posizione in magazzino"></select>
   </div>
   <div id="msg" role="status">Carico l'inventario…</div>
   <div id="grid"></div>
-  <section class="backup"><h2>Copie di sicurezza</h2>
-    <p>I dati sono salvati solo su questo dispositivo. Per passarli tra Windows, iPad e iPhone, esporta il backup su uno e importalo sull'altro, per esempio tramite iCloud Drive.</p>
-    <p>Su Windows il file viene scaricato dal browser, di solito nella cartella Download. Su iPhone e iPad scegli “Salva su File”.</p>
+  <section class="backup"><h2 data-i>Copie di sicurezza</h2>
+    <p data-i>I dati sono salvati solo su questo dispositivo. Per passarli tra Windows, iPad e iPhone, esporta il backup su uno e importalo sull'altro, per esempio tramite iCloud Drive.</p>
+    <p data-i>Su Windows il file viene scaricato dal browser, di solito nella cartella Download. Su iPhone e iPad scegli “Salva su File”.</p>
     <p id="lastB"></p>
-    <div class="tools"><button id="bSave" class="primary">Esporta backup (JSON)</button><button id="bLoad">Importa backup (JSON)</button><button id="bCsv">Importa file CSV</button></div>
+    <div class="tools"><button id="bSave" class="primary" data-i>Esporta backup (JSON)</button><button id="bLoad" data-i>Importa backup (JSON)</button><button id="bCsv" data-i>Importa file CSV</button></div>
     <input type="file" id="inLoad" accept=".json,application/json" hidden><input type="file" id="inCsv" accept=".csv,text/csv" hidden>
-    <div id="confirm" hidden><p id="confirmText"></p><div class="tools"><button id="yes" class="danger">Sostituisci tutto</button><button id="no">Annulla</button></div></div>
+    <div id="confirm" hidden><p id="confirmText"></p><div class="tools"><button id="yes" class="danger" data-i>Sostituisci tutto</button><button id="no" data-i>Annulla</button></div></div>
   </section>
 </div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden><div class="wrap" id="panel"></div></div>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
+let lang="it";
+try{lang=localStorage.getItem("lingua")||(/^zh/i.test(navigator.language||"")?"zh":"it")}catch(e){}
+const ZH={
+"Inventario Scarpe":"鞋类库存","Mostra costi":"显示成本","Nascondi costi":"隐藏成本","Esporta":"导出","Esporta Excel":"导出 Excel","+ Nuovo articolo":"+ 新增商品",
+"In magazzino":"在库","Archivio ({0})":"归档 ({0})","Elenco":"列表","Cerca codice, colore, fornitore, posizione":"搜索货号、颜色、供应商、位置","Cerca":"搜索",
+"Tipologia":"类型","Sottocategoria":"子类别","Fornitore":"供应商","Posizione in magazzino":"仓库位置","Carico l'inventario…":"正在加载库存…",
+"Tutte le tipologie":"全部类型","Tutte le sottocategorie":"全部子类别","Tutti i fornitori":"全部供应商","Tutte le posizioni":"全部位置",
+"Articoli":"商品","Paia":"双数","Valore di acquisto":"进货总值","Valore di vendita":"销售总值",
+"Nessun risultato":"没有结果","L'archivio è vuoto":"归档为空","Nessun articolo in magazzino":"库中没有商品","Il magazzino è vuoto":"仓库是空的",
+"Cambia la ricerca o i filtri.":"请更改搜索或筛选条件。","Per archiviare un articolo, aprilo e tocca “Archivia articolo”.":"要归档商品,请打开商品并点按“归档商品”。",
+"Tocca “+ Nuovo articolo” per inserire una scarpa con foto, numeri e prezzi.":"点按“+ 新增商品”,录入鞋子的照片、尺码和价格。",
+"{0} pz":"{0} 双","Nessuna foto":"暂无照片","Foto {0}":"照片 {0}","Magazzino: {0}":"位置:{0}","non indicato":"未填写","Esaurito":"已售罄","  (acquisto {0})":"  (进价 {0})",
+"Quantità non salvata. Controlla la connessione e riprova.":"数量未保存。请检查网络后重试。","Una modifica non è stata salvata. Controlla le quantità.":"有一项修改未保存。请检查数量。",
+"Colore":"颜色","Prezzo di vendita":"售价","Prezzo di acquisto":"进价","Margine al paio":"每双毛利","Note":"备注",
+"Tocca di nuovo per eliminare":"再次点按以删除","Eliminazione non riuscita. Riprova.":"删除失败,请重试。","Elimina articolo":"删除商品",
+"Articolo spostato in Archivio.":"商品已移入归档。","Articolo riportato in magazzino.":"商品已恢复到库存。","Operazione non riuscita. Riprova.":"操作失败,请重试。",
+"Ripristina in magazzino":"恢复到库存","Archivia articolo":"归档商品","‹ Indietro":"‹ 返回","Modifica":"编辑","Articolo archiviato":"商品已归档",
+"Numeri disponibili ({0} paia). Usa − quando vendi un paio.":"可用尺码(共 {0} 双)。卖出一双时点按 −。","Togli un paio del {0}":"减少一双 {0} 码","Aggiungi un paio del {0}":"增加一双 {0} 码",
+"Duplica per un altro colore":"复制为其他颜色","Anteprima foto":"照片预览","Salva articolo":"保存商品",
+"Non riesco a leggere questa foto. Prova con un'altra immagine.":"无法读取这张照片,请换一张图片。","Meno {0}":"减少 {0}","Più {0}":"增加 {0}","Rimuovi":"移除",
+"Altro numero, es. 28 o 38,5":"其他尺码,例如 28 或 38,5","Altro numero":"其他尺码","Foto (scatta o scegli dalla libreria)":"照片(拍照或从相册选择)","Togli foto":"删除照片",
+"Codice articolo *":"货号 *","Tipologia di scarpa":"鞋子类型","es. con tacco, invernale":"例如:高跟、冬季","Suggerimenti {0}":"建议:{0}",
+"Prezzo di acquisto €":"进价 €","Prezzo di vendita €":"售价 €","es. Scaffale B, ripiano 3":"例如:B 货架第 3 层",
+"Numeri disponibili: tocca un numero, poi regola le paia":"可用尺码:先点按尺码,再调整双数","Aggiungi":"添加",
+"Inserisci il codice articolo.":"请输入货号。","Controlla i prezzi: scrivi solo numeri, es. 49,90.":"请检查价格:只能填写数字,例如 49.90。","Salvataggio…":"正在保存…",
+"Spazio esaurito. Elimina articoli o foto che non servono più.":"存储空间已满。请删除不再需要的商品或照片。","Salvataggio non riuscito. Controlla la connessione e riprova.":"保存失败。请检查网络后重试。",
+"Annulla":"取消","Modifica articolo":"编辑商品","Nuovo articolo":"新增商品","Esportazione non riuscita. Riprova tra poco.":"导出失败,请稍后重试。",
+"Backup":"备份","Il file JSON contiene tutti gli articoli, anche archiviati, con foto e prezzi.":"JSON 文件包含所有商品(含已归档),以及照片和价格。",
+"Esporta backup (JSON)":"导出备份 (JSON)","Importa backup (JSON)":"导入备份 (JSON)","Sostituisci tutto":"全部替换",
+"Ci sono troppi articoli per creare un backup completo da qui.":"商品过多,无法在此创建完整备份。","Preparo il backup: {0} di {1}…":"正在准备备份:{0}/{1}…",
+"Backup salvato: {0} ({1} articoli).":"备份已保存:{0}({1} 件商品)。",
+"Backup non creato: non riesco a leggere la foto dell'articolo {0}. Controlla la connessione e riprova.":"备份未创建:无法读取商品 {0} 的照片。请检查网络后重试。",
+"Esportazione annullata.":"已取消导出。",
+"Il backup contiene {0} articoli. Sostituirà i {1} articoli presenti, su tutti i dispositivi che usano questa app. Prima esporta un backup dei dati attuali.":"备份包含 {0} 件商品,将替换现有的 {1} 件商品,并影响所有使用本应用的设备。请先导出当前数据的备份。",
+"Questo file non è un backup valido dell'inventario.":"此文件不是有效的库存备份。","Importo: {0} di {1}. Non chiudere l'app…":"正在导入:{0}/{1}。请不要关闭应用…","Backup importato: {0} articoli.":"备份已导入:{0} 件商品。",
+"Importazione interrotta: i dati potrebbero essere aggiornati solo in parte. Importa di nuovo lo stesso file.":"导入中断:数据可能只更新了一部分。请再次导入同一文件。",
+"Importazione interrotta: i dati potrebbero essere aggiornati solo in parte. Importa di nuovo lo stesso file dopo aver liberato spazio.":"导入中断:数据可能只更新了一部分。请先释放存储空间,再次导入同一文件。",
+"Archivio non disponibile. Apri l'app dopo aver effettuato l'accesso a Claude.":"存储不可用。请在登录 Claude 后打开应用。","L'archivio non risponde ancora. Controlla la connessione.":"存储暂时没有响应。请检查网络连接。",
+"Sono visibili al massimo 1000 articoli.":"最多只能显示 1000 件商品。","Non riesco a caricare l'inventario. Chiudi e riapri l'app.":"无法加载库存。请关闭并重新打开应用。",
+"Copie di sicurezza":"备份","I dati sono salvati solo su questo dispositivo. Per passarli tra Windows, iPad e iPhone, esporta il backup su uno e importalo sull'altro, per esempio tramite iCloud Drive.":"数据仅保存在此设备上。要在 Windows、iPad 和 iPhone 之间转移,请在一台设备上导出备份,再在另一台上导入,例如通过 iCloud Drive。",
+"Su Windows il file viene scaricato dal browser, di solito nella cartella Download. Su iPhone e iPad scegli “Salva su File”.":"在 Windows 上,文件由浏览器下载,通常位于“下载”文件夹。在 iPhone 和 iPad 上请选择“存储到‘文件’”。",
+"Importa file CSV":"导入 CSV 文件","Ultima copia avviata il {0}.":"上次备份时间:{0}。","Non hai ancora salvato una copia da questo dispositivo.":"此设备尚未保存过备份。",
+"Esportazione avviata: {0}. Controlla che il file sia stato salvato.":"已开始导出:{0}。请确认文件已保存。","Copia non salvata. Riprova.":"备份未保存,请重试。",
+"La copia contiene {0} articoli. Sostituirà i {1} articoli presenti su questo dispositivo.":"备份包含 {0} 件商品,将替换此设备上现有的 {1} 件商品。",
+"Questo file non è una copia valida dell'inventario.":"此文件不是有效的库存备份。","Copia ripristinata.":"备份已恢复。","Ripristino non riuscito. I dati precedenti non sono stati modificati.":"恢复失败,原有数据未被修改。",
+"Importati {0} articoli, senza foto. Saltati perché già presenti: {1}.":"已导入 {0} 件商品(不含照片)。因已存在而跳过:{1}。","Importazione non riuscita. Usa il file creato con “Esporta”.":"导入失败。请使用“导出”生成的文件。",
+"Il dispositivo non permette di salvare i dati. Non usare la navigazione privata.":"此设备不允许保存数据。请不要使用无痕浏览。"};
+for(const k in ZH)ZH[k]=ZH[k].replace(/(\D),(?=\D)/g,"，").replace(/:/g,"：");
+const t=(k,...a)=>{const s=lang==="zh"&&ZH[k]!==undefined?ZH[k]:k;return a.length?s.replace(/\{(\d)\}/g,(m,i)=>a[i]):s};
+const loc=()=>lang==="zh"?"zh":"it";
+function applyStatic(){document.documentElement.lang=lang==="zh"?"zh-CN":"it";
+  document.querySelectorAll("[data-i]").forEach(e=>{if(e.dataset.k===undefined)e.dataset.k=e.textContent.trim();e.textContent=t(e.dataset.k)});
+  document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=t(e.dataset.ph));
+  document.querySelectorAll("[data-al]").forEach(e=>e.setAttribute("aria-label",t(e.dataset.al)));
+  $("lIt").setAttribute("aria-pressed",String(lang==="it"));$("lZh").setAttribute("aria-pressed",String(lang==="zh"));
+  if(!loaded)$("msg").textContent=t("Carico l'inventario…");
+  if(typeof showLast==="function")showLast()}
+function setLang(l){lang=l;try{localStorage.setItem("lingua",l)}catch(e){}applyStatic();render();if(openId&&!$("sheet").hidden)detail(openId,true)}
 let items=[],db=null,assets=null,downloads=null,showCosts=false,loaded=false,archive=false;
 try{showCosts=localStorage.getItem("costi")==="1"}catch(e){}
 function h(tag,props,...kids){const e=document.createElement(tag);for(const k in props||{}){const v=props[k];if(k.startsWith("on"))e[k]=v;else if(k==="class")e.className=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
-const eur=n=>n==null?"—":new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(n);
+const eur=n=>n==null?"—":new Intl.NumberFormat(lang==="zh"?"zh-CN":"it-IT",{style:"currency",currency:"EUR"}).format(n);
 const pairs=s=>(s.numeri||[]).reduce((a,x)=>a+x.q,0);
 const sortSizes=a=>a.sort((x,y)=>(parseFloat(x.t.replace(",","."))||0)-(parseFloat(y.t.replace(",","."))||0)||x.t.localeCompare(y.t));
 const photoSrc=f=>!f?null:f.startsWith("data:image/")?f:/^[A-Za-z0-9_-]+$/.test(f)?"/_blob/"+f:null;
-function photo(s,cls){const src=photoSrc(s.foto);return src?h("img",{class:cls,src,alt:"Foto "+s.codice}):h("div",{class:cls},"Nessuna foto")}
-function parsePrice(v){v=v.trim().replace(/[€\s]/g,"");if(!v)return null;if(v.includes(","))v=v.replace(/\./g,"").replace(",",".");return /^\d+(\.\d+)?$/.test(v)?Math.round(v*100)/100:NaN}
+function photo(s,cls){const src=photoSrc(s.foto);return src?h("img",{class:cls,src,alt:t("Foto {0}",s.codice)}):h("div",{class:cls},t("Nessuna foto"))}
+function parsePrice(v){v=v.trim().replace(/[€¥￥\s]/g,"");if(!v)return null;const c=v.lastIndexOf(","),d=v.lastIndexOf(".");if(c>=0&&d>=0)v=c>d?v.replace(/\./g,"").replace(",","."):v.replace(/,/g,"");else if(c>=0)v=v.replace(",",".");return /^\d+(\.\d+)?$/.test(v)?Math.round(v*100)/100:NaN}
 const inView=()=>items.filter(s=>!!s.archiviato===archive);
-const viewUniq=k=>[...new Set(inView().map(s=>s[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"it"));
-const uniq=k=>[...new Set(items.map(s=>s[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"it"));
+const viewUniq=k=>[...new Set(inView().map(s=>s[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,loc()));
+const uniq=k=>[...new Set(items.map(s=>s[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,loc()));
 
 function fill(sel,first,vals){const cur=sel.value;sel.replaceChildren(h("option",{value:""},first),...vals.map(v=>h("option",{value:v},v)));sel.value=vals.includes(cur)?cur:""}
 function filtered(){const q=$("q").value.trim().toLowerCase(),t=$("fType").value,sc=$("fSub").value,f=$("fSup").value,n=$("fPos").value;
   return inView().filter(s=>(!t||s.tipologia===t)&&(!sc||s.sottocategoria===sc)&&(!f||s.fornitore===f)&&(!n||s.posizione===n)&&(!q||[s.codice,s.colore,s.fornitore,s.posizione,s.tipologia,s.sottocategoria].join(" ").toLowerCase().includes(q)))}
 function render(){
-  fill($("fType"),"Tutte le tipologie",viewUniq("tipologia"));
-  fill($("fSub"),"Tutte le sottocategorie",[...new Set(inView().filter(s=>!$("fType").value||s.tipologia===$("fType").value).map(s=>s.sottocategoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"it")));fill($("fSup"),"Tutti i fornitori",viewUniq("fornitore"));
-  fill($("fPos"),"Tutte le posizioni",viewUniq("posizione"));
-  $("costs").textContent=showCosts?"Nascondi costi":"Mostra costi";$("costs").setAttribute("aria-pressed",showCosts);
+  fill($("fType"),t("Tutte le tipologie"),viewUniq("tipologia"));
+  fill($("fSub"),t("Tutte le sottocategorie"),[...new Set(inView().filter(s=>!$("fType").value||s.tipologia===$("fType").value).map(s=>s.sottocategoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,loc())));fill($("fSup"),t("Tutti i fornitori"),viewUniq("fornitore"));
+  fill($("fPos"),t("Tutte le posizioni"),viewUniq("posizione"));
+  $("costs").textContent=t(showCosts?"Nascondi costi":"Mostra costi");$("costs").setAttribute("aria-pressed",showCosts);
   $("vAct").setAttribute("aria-pressed",!archive);$("vArc").setAttribute("aria-pressed",archive);
-  $("vArc").textContent="Archivio ("+items.filter(s=>s.archiviato).length+")";
+  $("vArc").textContent=t("Archivio ({0})",items.filter(s=>s.archiviato).length);
   const list=filtered(),sum=k=>list.reduce((a,s)=>a+(s[k]||0)*pairs(s),0);
-  const st=[["Articoli",list.length],["Paia",list.reduce((a,s)=>a+pairs(s),0)],["Valore di acquisto",eur(sum("acquisto"))],["Valore di vendita",eur(sum("vendita"))]];
+  const st=[[t("Articoli"),list.length],[t("Paia"),list.reduce((a,s)=>a+pairs(s),0)],[t("Valore di acquisto"),eur(sum("acquisto"))],[t("Valore di vendita"),eur(sum("vendita"))]];
   $("stats").replaceChildren(...st.map(([l,v])=>h("div",null,h("span",null,l),h("b",null,String(v)))));
   if(!loaded)return;
-  $("grid").replaceChildren(...(list.length?list.map(card):[h("div",{class:"empty"},h("h2",null,inView().length?"Nessun risultato":archive?"L'archivio è vuoto":items.length?"Nessun articolo in magazzino":"Il magazzino è vuoto"),h("p",null,inView().length?"Cambia la ricerca o i filtri.":archive?"Per archiviare un articolo, aprilo e tocca “Archivia articolo”.":"Tocca “+ Nuovo articolo” per inserire una scarpa con foto, numeri e prezzi."))]));
+  $("grid").replaceChildren(...(list.length?list.map(card):[h("div",{class:"empty"},h("h2",null,t(inView().length?"Nessun risultato":archive?"L'archivio è vuoto":items.length?"Nessun articolo in magazzino":"Il magazzino è vuoto")),h("p",null,t(inView().length?"Cambia la ricerca o i filtri.":archive?"Per archiviare un articolo, aprilo e tocca “Archivia articolo”.":"Tocca “+ Nuovo articolo” per inserire una scarpa con foto, numeri e prezzi.")))]));
 }
-const chips=s=>h("span",{class:"sizes"},(s.numeri||[]).map(x=>h("span",{class:"sz"+(x.q?"":" zero")},x.t,h("small",null,x.q+" pz"))));
+const chips=s=>h("span",{class:"sizes"},(s.numeri||[]).map(x=>h("span",{class:"sz"+(x.q?"":" zero")},x.t,h("small",null,t("{0} pz",x.q)))));
 function card(s){return h("button",{class:"shoe",onclick:()=>detail(s.id)},photo(s,"ph"),h("span",null,
   h("span",{class:"code"},s.codice),h("span",{class:"sub"},[s.tipologia,s.sottocategoria,s.colore].filter(Boolean).join(", ")),
-  h("span",{class:"sub"},"Magazzino: "+(s.posizione||"non indicato")),pairs(s)?chips(s):h("span",{class:"sub err"},"Esaurito"),
-  h("span",{class:"price"},eur(s.vendita)+(showCosts?"  (acquisto "+eur(s.acquisto)+")":""))))}
+  h("span",{class:"sub"},t("Magazzino: {0}",s.posizione||t("non indicato"))),pairs(s)?chips(s):h("span",{class:"sub err"},t("Esaurito")),
+  h("span",{class:"price"},eur(s.vendita)+(showCosts?t("  (acquisto {0})",eur(s.acquisto)):""))))}
 
 let openId=null;
 function openSheet(...kids){$("panel").replaceChildren(...kids);$("sheet").hidden=false;$("sheet").scrollTop=0;document.body.style.overflow="hidden"}
@@ -133,26 +195,26 @@ function setQty(id,t,delta){
   const next={...clean(base),numeri:base.numeri.map(x=>x.t===t?{t,q:Math.max(0,x.q+delta)}:{...x}),modificato:Date.now()};
   pending[id]=next;items=items.map(x=>x.id===id?{id,...next}:x);render();detail(id,true);
   queues[id]=(queues[id]||Promise.resolve()).then(()=>db.collection("scarpe").doc(id).set(next)).then(()=>{if(pending[id]===next)delete pending[id]})
-   .catch(()=>{delete pending[id];const m=$("dErr");if(m)m.textContent="Quantità non salvata. Controlla la connessione e riprova.";$("msg").textContent="Una modifica non è stata salvata. Controlla le quantità."});
+   .catch(()=>{delete pending[id];const m=$("dErr");if(m)m.textContent=t("Quantità non salvata. Controlla la connessione e riprova.");$("msg").textContent=t("Una modifica non è stata salvata. Controlla le quantità.")});
 }
 function detail(id,keep){
   const s=items.find(x=>x.id===id);if(!s){closeSheet();return}
   const y=$("sheet").scrollTop;openId=id;
-  const dl=h("dl",null);[["Tipologia",s.tipologia],["Sottocategoria",s.sottocategoria],["Colore",s.colore],["Fornitore",s.fornitore],["Posizione in magazzino",s.posizione],["Prezzo di vendita",eur(s.vendita)],
-   ...(showCosts?[["Prezzo di acquisto",eur(s.acquisto)],["Margine al paio",s.acquisto!=null&&s.vendita!=null?eur(s.vendita-s.acquisto):"—"]]:[]),["Note",s.note]]
+  const dl=h("dl",null);[[t("Tipologia"),s.tipologia],[t("Sottocategoria"),s.sottocategoria],[t("Colore"),s.colore],[t("Fornitore"),s.fornitore],[t("Posizione in magazzino"),s.posizione],[t("Prezzo di vendita"),eur(s.vendita)],
+   ...(showCosts?[[t("Prezzo di acquisto"),eur(s.acquisto)],[t("Margine al paio"),s.acquisto!=null&&s.vendita!=null?eur(s.vendita-s.acquisto):"—"]]:[]),[t("Note"),s.note]]
    .forEach(([k,v])=>{if(v)dl.append(h("dt",null,k),h("dd",null,v))});
   let armed=false;
-  const del=h("button",{class:"danger",onclick:async()=>{if(!armed){armed=true;del.textContent="Tocca di nuovo per eliminare";return}del.disabled=true;
-    try{await (queues[id]||Promise.resolve());await db.collection("scarpe").doc(id).delete();dropPhoto(s.foto,id);items=items.filter(x=>x.id!==id);closeSheet();render()}catch(e){del.disabled=false;$("dErr").textContent="Eliminazione non riuscita. Riprova."}}},"Elimina articolo");
+  const del=h("button",{class:"danger",onclick:async()=>{if(!armed){armed=true;del.textContent=t("Tocca di nuovo per eliminare");return}del.disabled=true;
+    try{await (queues[id]||Promise.resolve());await db.collection("scarpe").doc(id).delete();dropPhoto(s.foto,id);items=items.filter(x=>x.id!==id);closeSheet();render()}catch(e){del.disabled=false;$("dErr").textContent=t("Eliminazione non riuscita. Riprova.")}}},t("Elimina articolo"));
   const arch=h("button",{onclick:async()=>{arch.disabled=true;$("dErr").textContent="";
     try{await (queues[id]||Promise.resolve());const cur=items.find(x=>x.id===id);if(!cur)return;const next={...clean(cur),archiviato:!cur.archiviato,modificato:Date.now()};
-      await db.collection("scarpe").doc(id).set(next);items=items.map(x=>x.id===id?{id,...next}:x);closeSheet();render();$("msg").textContent=next.archiviato?"Articolo spostato in Archivio.":"Articolo riportato in magazzino."}
-    catch(e){arch.disabled=false;$("dErr").textContent="Operazione non riuscita. Riprova."}}},s.archiviato?"Ripristina in magazzino":"Archivia articolo");
-  openSheet(h("div",{class:"top"},h("button",{onclick:closeSheet},"‹ Indietro"),h("button",{class:"primary",onclick:()=>edit(s)},"Modifica")),
-    h("div",{class:"stack"},h("h2",null,s.codice),s.archiviato?h("p",{class:"err"},"Articolo archiviato"):null,photoSrc(s.foto)?photo(s,"big"):null,
-    h("div",null,h("span",{class:"lab"},"Numeri disponibili ("+pairs(s)+" paia). Usa − quando vendi un paio."),
-      (s.numeri||[]).map(x=>h("div",{class:"row"},h("b",null,x.t),h("button",{"aria-label":"Togli un paio del "+x.t,disabled:!x.q,onclick:()=>setQty(id,x.t,-1)},"−"),h("output",null,String(x.q)),h("button",{"aria-label":"Aggiungi un paio del "+x.t,onclick:()=>setQty(id,x.t,1)},"+"),h("span")))),
-    dl,h("p",{class:"err",id:"dErr",role:"alert"}),h("button",{onclick:()=>edit({...s,id:null,archiviato:false,foto:null,colore:"",numeri:s.numeri.map(x=>({t:x.t,q:0}))})},"Duplica per un altro colore"),arch,del));
+      await db.collection("scarpe").doc(id).set(next);items=items.map(x=>x.id===id?{id,...next}:x);closeSheet();render();$("msg").textContent=t(next.archiviato?"Articolo spostato in Archivio.":"Articolo riportato in magazzino.")}
+    catch(e){arch.disabled=false;$("dErr").textContent=t("Operazione non riuscita. Riprova.")}}},t(s.archiviato?"Ripristina in magazzino":"Archivia articolo"));
+  openSheet(h("div",{class:"top"},h("button",{onclick:closeSheet},t("‹ Indietro")),h("button",{class:"primary",onclick:()=>edit(s)},t("Modifica"))),
+    h("div",{class:"stack"},h("h2",null,s.codice),s.archiviato?h("p",{class:"err"},t("Articolo archiviato")):null,photoSrc(s.foto)?photo(s,"big"):null,
+    h("div",null,h("span",{class:"lab"},t("Numeri disponibili ({0} paia). Usa − quando vendi un paio.",pairs(s))),
+      (s.numeri||[]).map(x=>h("div",{class:"row"},h("b",null,x.t),h("button",{"aria-label":t("Togli un paio del {0}",x.t),disabled:!x.q,onclick:()=>setQty(id,x.t,-1)},"−"),h("output",null,String(x.q)),h("button",{"aria-label":t("Aggiungi un paio del {0}",x.t),onclick:()=>setQty(id,x.t,1)},"+"),h("span")))),
+    dl,h("p",{class:"err",id:"dErr",role:"alert"}),h("button",{onclick:()=>edit({...s,id:null,archiviato:false,foto:null,colore:"",numeri:s.numeri.map(x=>({t:x.t,q:0}))})},t("Duplica per un altro colore")),arch,del));
   if(keep)$("sheet").scrollTop=y;
 }
 function dropPhoto(f,exceptId){if(assets&&f&&!f.startsWith("data:")&&!items.some(x=>x.id!==exceptId&&x.foto===f))assets.delete(f).catch(()=>{})}
@@ -164,46 +226,46 @@ function shrink(file,max,q){return new Promise((ok,no)=>{const url=URL.createObj
 function edit(s){
   s=s||{numeri:[]};openId=null;
   let sizes=(s.numeri||[]).map(x=>({...x})),newPhoto=null,removed=false,processing=false;
-  const f=(label,name,val,extra)=>h("label",null,label,h("input",{id:"f_"+name,value:val??"",autocomplete:"off",...extra}));
+  const f=(label,name,val,extra)=>h("label",null,t(label),h("input",{id:"f_"+name,value:val??"",autocomplete:"off",...(extra&&extra.placeholder?{...extra,placeholder:t(extra.placeholder)}:extra)}));
   const sugg=(id,vals)=>h("datalist",{id},vals.map(v=>h("option",{value:v})));
-  const suggest=(label,name,val,key,extra,row,scope)=>{const field=f(label,name,val,extra),input=field.querySelector("input"),box=h("div",{class:"hints"+(row?" scroll":""),role:"group","aria-label":"Suggerimenti "+label});
+  const suggest=(label,name,val,key,extra,row,scope)=>{const field=f(label,name,val,extra),input=field.querySelector("input"),box=h("div",{class:"hints"+(row?" scroll":""),role:"group","aria-label":t("Suggerimenti {0}",t(label))});
     const draw=()=>{const q=input.value.trim().toLowerCase(),seen=new Map();
       items.forEach(x=>{const v=(x[key]||"").trim(),k=v.toLowerCase();if(!v)return;const o=seen.get(k)||{v,n:0};o.n+=(!scope||scope(x))?1000:1;seen.set(k,o)});
-      const all=[...seen.values()].sort((a,b)=>b.n-a.n||a.v.localeCompare(b.v,"it"));
+      const all=[...seen.values()].sort((a,b)=>b.n-a.n||a.v.localeCompare(b.v,loc()));
       const exact=seen.has(q);const list=all.filter(o=>exact||!q||o.v.toLowerCase().includes(q)).slice(0,row?14:8);
       box.replaceChildren(...list.map(o=>h("button",{type:"button","aria-pressed":String(o.v.toLowerCase()===q),onclick:()=>{input.value=o.v;input.dispatchEvent(new Event("input"))}},o.v)));box.hidden=!list.length};
     input.addEventListener("input",draw);draw();return h("div",null,field,box)};
   const prev=h("div",null),err=h("p",{class:"err",role:"alert"});
-  const drawPhoto=src=>prev.replaceChildren(src?h("img",{class:"big",src,alt:"Anteprima foto"}):"");
+  const drawPhoto=src=>prev.replaceChildren(src?h("img",{class:"big",src,alt:t("Anteprima foto")}):"");
   drawPhoto(photoSrc(s.foto));
-  const save=h("button",{type:"submit",class:"primary"},"Salva articolo");
+  const save=h("button",{type:"submit",class:"primary"},t("Salva articolo"));
   const pick=h("input",{type:"file",accept:"image/*",id:"f_foto",onchange:async e=>{const file=e.target.files[0];if(!file)return;processing=true;save.disabled=true;err.textContent="";
-    try{newPhoto=await shrink(file,1200,.82);newPhoto.file=file;removed=false;drawPhoto(newPhoto.data)}catch(x){err.textContent="Non riesco a leggere questa foto. Prova con un'altra immagine."}processing=false;save.disabled=false}});
+    try{newPhoto=await shrink(file,1200,.82);newPhoto.file=file;removed=false;drawPhoto(newPhoto.data)}catch(x){err.textContent=t("Non riesco a leggere questa foto. Prova con un'altra immagine.")}processing=false;save.disabled=false}});
   const rows=h("div"),quick=h("div",{class:"chips"});
   const addSize=t=>{if(!sizes.some(x=>x.t===t))sizes.push({t,q:1});sortSizes(sizes);drawSizes()};
   function drawSizes(){
-    rows.replaceChildren(...sizes.map(x=>h("div",{class:"row"},h("b",null,x.t),h("button",{type:"button","aria-label":"Meno "+x.t,onclick:()=>{x.q=Math.max(0,x.q-1);drawSizes()}},"−"),h("output",null,String(x.q)),h("button",{type:"button","aria-label":"Più "+x.t,onclick:()=>{x.q++;drawSizes()}},"+"),h("button",{type:"button",class:"rm",onclick:()=>{sizes=sizes.filter(y=>y!==x);drawSizes()}},"Rimuovi"))));
+    rows.replaceChildren(...sizes.map(x=>h("div",{class:"row"},h("b",null,x.t),h("button",{type:"button","aria-label":t("Meno {0}",x.t),onclick:()=>{x.q=Math.max(0,x.q-1);drawSizes()}},"−"),h("output",null,String(x.q)),h("button",{type:"button","aria-label":t("Più {0}",x.t),onclick:()=>{x.q++;drawSizes()}},"+"),h("button",{type:"button",class:"rm",onclick:()=>{sizes=sizes.filter(y=>y!==x);drawSizes()}},t("Rimuovi")))));
     quick.replaceChildren(...Array.from({length:13},(_,i)=>String(35+i)).map(t=>h("button",{type:"button","aria-pressed":String(sizes.some(x=>x.t===t)),onclick:()=>addSize(t)},t)));
   }
   drawSizes();
-  const other=h("input",{id:"f_altro",placeholder:"Altro numero, es. 28 o 38,5",inputmode:"decimal","aria-label":"Altro numero"});
+  const other=h("input",{id:"f_altro",placeholder:t("Altro numero, es. 28 o 38,5"),inputmode:"decimal","aria-label":t("Altro numero")});
   const addOther=()=>{const t=other.value.trim().replace(".",",");if(t){addSize(t.slice(0,8));other.value=""}};
   other.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addOther()}};
   const note=h("textarea",{id:"f_note",rows:"2"});note.value=s.note||"";
   const form=h("form",{novalidate:true},
-    h("div",null,h("label",null,"Foto (scatta o scegli dalla libreria)",pick),prev,h("button",{type:"button",onclick:()=>{newPhoto=null;removed=true;pick.value="";drawPhoto(null)}},"Togli foto")),
+    h("div",null,h("label",null,t("Foto (scatta o scegli dalla libreria)"),pick),prev,h("button",{type:"button",onclick:()=>{newPhoto=null;removed=true;pick.value="";drawPhoto(null)}},t("Togli foto"))),
     h("div",{class:"two"},f("Codice articolo *","codice",s.codice),suggest("Tipologia di scarpa","tipologia",s.tipologia,"tipologia",null,true),suggest("Sottocategoria","sottocategoria",s.sottocategoria,"sottocategoria",{placeholder:"es. con tacco, invernale"},true,x=>{const t=(document.getElementById("f_tipologia")||{value:s.tipologia||""}).value.trim().toLowerCase();return !t||(x.tipologia||"").trim().toLowerCase()===t}),suggest("Colore","colore",s.colore,"colore"),suggest("Fornitore","fornitore",s.fornitore,"fornitore")),
     
-    h("div",{class:"pair"},f("Prezzo di acquisto €","acquisto",s.acquisto!=null?String(s.acquisto).replace(".",","):"",{inputmode:"decimal"}),f("Prezzo di vendita €","vendita",s.vendita!=null?String(s.vendita).replace(".",","):"",{inputmode:"decimal"})),
+    h("div",{class:"pair"},f("Prezzo di acquisto €","acquisto",s.acquisto!=null?(lang==="zh"?String(s.acquisto):String(s.acquisto).replace(".",",")):"",{inputmode:"decimal"}),f("Prezzo di vendita €","vendita",s.vendita!=null?(lang==="zh"?String(s.vendita):String(s.vendita).replace(".",",")):"",{inputmode:"decimal"})),
     suggest("Posizione in magazzino","posizione",s.posizione,"posizione",{placeholder:"es. Scaffale B, ripiano 3"}),
-    h("div",null,h("span",{class:"lab"},"Numeri disponibili: tocca un numero, poi regola le paia"),quick,h("div",{class:"add"},other,h("button",{type:"button",onclick:addOther},"Aggiungi")),rows),
-    h("label",null,"Note",note),err,save);
+    h("div",null,h("span",{class:"lab"},t("Numeri disponibili: tocca un numero, poi regola le paia")),quick,h("div",{class:"add"},other,h("button",{type:"button",onclick:addOther},t("Aggiungi"))),rows),
+    h("label",null,t("Note"),note),err,save);
   form.querySelector("#f_tipologia").addEventListener("input",()=>form.querySelector("#f_sottocategoria").dispatchEvent(new Event("input")));
   form.onsubmit=async e=>{e.preventDefault();if(processing||save.disabled)return;addOther();
     const v=n=>$("f_"+n).value.trim(),a=parsePrice(v("acquisto")),p=parsePrice(v("vendita"));
-    if(!v("codice")){err.textContent="Inserisci il codice articolo.";return}
-    if(Number.isNaN(a)||Number.isNaN(p)){err.textContent="Controlla i prezzi: scrivi solo numeri, es. 49,90.";return}
-    save.disabled=true;save.textContent="Salvataggio…";err.textContent="";
+    if(!v("codice")){err.textContent=t("Inserisci il codice articolo.");return}
+    if(Number.isNaN(a)||Number.isNaN(p)){err.textContent=t("Controlla i prezzi: scrivi solo numeri, es. 49,90.");return}
+    save.disabled=true;save.textContent=t("Salvataggio…");err.textContent="";
     let foto=removed?null:s.foto||null,uploaded=null;
     try{
       if(newPhoto){
@@ -218,23 +280,24 @@ function edit(s){
       items=[{id:ref.id,...data},...items.filter(x=>x.id!==ref.id)];
       if(old&&old!==foto)dropPhoto(old,ref.id);
       archive=data.archiviato;render();detail(ref.id);
-    }catch(x){if(uploaded)assets.delete(uploaded).catch(()=>{});save.disabled=false;save.textContent="Salva articolo";
-      err.textContent=x&&x.code==="quota_exceeded"||x&&x.code==="quota_or_state"?"Spazio esaurito. Elimina articoli o foto che non servono più.":"Salvataggio non riuscito. Controlla la connessione e riprova."}
+    }catch(x){if(uploaded)assets.delete(uploaded).catch(()=>{});save.disabled=false;save.textContent=t("Salva articolo");
+      err.textContent=x&&x.code==="quota_exceeded"||x&&x.code==="quota_or_state"?t("Spazio esaurito. Elimina articoli o foto che non servono più."):t("Salvataggio non riuscito. Controlla la connessione e riprova.")}
   };
-  openSheet(h("div",{class:"top"},h("button",{onclick:()=>s.id?detail(s.id):closeSheet()},"Annulla"),h("h2",null,s.id?"Modifica articolo":"Nuovo articolo")),form);
+  openSheet(h("div",{class:"top"},h("button",{onclick:()=>s.id?detail(s.id):closeSheet()},t("Annulla")),h("h2",null,t(s.id?"Modifica articolo":"Nuovo articolo"))),form);
 }
 function csv(){const cell=v=>{let t=v==null?"":String(v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
   const num=n=>n==null?"":n.toFixed(2).replace(".",",");
   const out=[["Codice","Tipologia","Colore","Fornitore","Posizione","Prezzo acquisto","Prezzo vendita","Numero","Paia","Note","Archiviato","Sottocategoria"]];
   items.forEach(s=>(s.numeri.length?s.numeri:[{t:"",q:0}]).forEach(x=>out.push([s.codice,s.tipologia,s.colore,s.fornitore,s.posizione,num(s.acquisto),num(s.vendita),x.t,x.q,s.note,s.archiviato?"Sì":"No",s.sottocategoria])));
   return "\ufeff"+out.map(r=>r.map(cell).join(";")).join("\r\n")}
-$("export").onclick=async()=>{try{await downloads.save({filename:"inventario-scarpe.csv",data:csv()});$("msg").textContent=""}catch(e){if(e.code!=="declined")$("msg").textContent="Esportazione non riuscita. Riprova tra poco."}};
+$("export").onclick=async()=>{try{await downloads.save({filename:"inventario-scarpe.csv",data:csv()});$("msg").textContent=""}catch(e){if(e.code!=="declined")$("msg").textContent=t("Esportazione non riuscita. Riprova tra poco.")}};
 $("new").onclick=()=>edit();
 const setView=a=>{archive=a;["q","fType","fSub","fSup","fPos"].forEach(i=>$(i).value="");render()};
 $("vAct").onclick=()=>setView(false);$("vArc").onclick=()=>setView(true);
 $("costs").onclick=()=>{showCosts=!showCosts;try{localStorage.setItem("costi",showCosts?"1":"0")}catch(e){}render()};
 ["q","fType","fSub","fSup","fPos"].forEach(i=>$(i).addEventListener("input",render));
-render();
+$("lIt").onclick=()=>setLang("it");$("lZh").onclick=()=>setLang("zh");
+applyStatic();render();
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 let idb;
 function tx(work){return new Promise((ok,no)=>{const t=idb.transaction("scarpe","readwrite");work(t.objectStore("scarpe"));t.oncomplete=()=>ok();
@@ -249,9 +312,9 @@ async function share(name,text,type){
 downloads={save:async r=>{try{await share(r.filename,r.data,"text/csv")}catch(e){if(e.name==="AbortError")e={code:"declined"};throw e}}};
 
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"_"+String(d.getHours()).padStart(2,"0")+"-"+String(d.getMinutes()).padStart(2,"0")+"-"+String(d.getSeconds()).padStart(2,"0")};
-function showLast(){let d=null;try{d=localStorage.getItem("ultimaCopia")}catch(e){}$("lastB").textContent=d?"Ultima copia avviata il "+d+".":"Non hai ancora salvato una copia da questo dispositivo."}
+function showLast(){let d=null;try{d=localStorage.getItem("ultimaCopia")}catch(e){}$("lastB").textContent=d?t("Ultima copia avviata il {0}.",d):t("Non hai ancora salvato una copia da questo dispositivo.")}
 $("bSave").onclick=async()=>{try{const name="backup-scarpe-"+today()+".json";await share(name,JSON.stringify({app:"inventario-scarpe",versione:1,articoli:items}),"application/json");
-  try{localStorage.setItem("ultimaCopia",new Date().toLocaleDateString("it-IT"))}catch(e){}showLast();$("msg").textContent="Esportazione avviata: "+name+". Controlla che il file sia stato salvato."}catch(e){if(e.name!=="AbortError")$("msg").textContent="Copia non salvata. Riprova."}};
+  try{localStorage.setItem("ultimaCopia",new Date().toLocaleDateString("it-IT"))}catch(e){}showLast();$("msg").textContent=t("Esportazione avviata: {0}. Controlla che il file sia stato salvato.",name)}catch(e){if(e.name!=="AbortError")$("msg").textContent=t("Copia non salvata. Riprova.")}};
 
 const str=v=>typeof v==="string"?v:"";
 const price=v=>typeof v==="number"&&isFinite(v)&&v>=0?v:null;
@@ -263,12 +326,12 @@ let waiting=null;
 $("bLoad").onclick=()=>$("inLoad").click();
 $("inLoad").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const j=JSON.parse(await f.text());if(j.app!=="inventario-scarpe")throw 0;waiting=j.articoli.map(normal);
-    $("confirmText").textContent="La copia contiene "+waiting.length+" articoli. Sostituirà i "+items.length+" articoli presenti su questo dispositivo.";$("confirm").hidden=false}
-  catch(x){$("confirm").hidden=true;$("msg").textContent="Questo file non è una copia valida dell'inventario."}};
+    $("confirmText").textContent=t("La copia contiene {0} articoli. Sostituirà i {1} articoli presenti su questo dispositivo.",waiting.length,items.length);$("confirm").hidden=false}
+  catch(x){$("confirm").hidden=true;$("msg").textContent=t("Questo file non è una copia valida dell'inventario.")}};
 $("no").onclick=()=>{waiting=null;$("confirm").hidden=true};
 $("yes").onclick=async()=>{const list=waiting;if(!list)return;waiting=null;$("confirm").hidden=true;
-  try{await tx(st=>{st.clear();list.forEach(x=>st.put(x))});items=list.slice();items.sort((a,b)=>b.modificato-a.modificato);render();$("msg").textContent="Copia ripristinata."}
-  catch(x){$("msg").textContent="Ripristino non riuscito. I dati precedenti non sono stati modificati."}};
+  try{await tx(st=>{st.clear();list.forEach(x=>st.put(x))});items=list.slice();items.sort((a,b)=>b.modificato-a.modificato);render();$("msg").textContent=t("Copia ripristinata.")}
+  catch(x){$("msg").textContent=t("Ripristino non riuscito. I dati precedenti non sono stati modificati.")}};
 
 function parseCsv(t){const rows=[[]];let c="",quoted=false;t=t.replace(/^﻿/,"");
   for(let i=0;i<t.length;i++){const ch=t[i];if(quoted){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else quoted=false}else c+=ch}
@@ -286,15 +349,15 @@ $("inCsv").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)
     const k=s=>(s.codice+"|"+s.colore).toLowerCase(),have=new Set(items.map(k));
     const all=[...groups.values()].map(normal),add=all.filter(x=>!have.has(k(x)));
     await tx(st=>add.forEach(x=>st.put(x)));items=[...add,...items];render();
-    $("msg").textContent="Importati "+add.length+" articoli, senza foto. Saltati perché già presenti: "+(all.length-add.length)+"."}
-  catch(x){$("msg").textContent="Importazione non riuscita. Usa il file creato con “Esporta”."}};
+    $("msg").textContent=t("Importati {0} articoli, senza foto. Saltati perché già presenti: {1}.",add.length,all.length-add.length)}
+  catch(x){$("msg").textContent=t("Importazione non riuscita. Usa il file creato con “Esporta”.")}};
 
 (async()=>{
   try{const o=indexedDB.open("inventario-scarpe",1);o.onupgradeneeded=()=>o.result.createObjectStore("scarpe",{keyPath:"id"});idb=await req(o);
     items=await req(idb.transaction("scarpe").objectStore("scarpe").getAll());items.sort((a,b)=>(b.modificato||0)-(a.modificato||0));
     db=localDb;loaded=true;$("new").disabled=false;$("export").hidden=false;$("msg").textContent="";showLast();render();
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-  }catch(e){$("msg").textContent="Il dispositivo non permette di salvare i dati. Non usare la navigazione privata."}
+  }catch(e){$("msg").textContent=t("Il dispositivo non permette di salvare i dati. Non usare la navigazione privata.")}
   if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
 })();
