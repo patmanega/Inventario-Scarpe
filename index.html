@@ -70,7 +70,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;margin:0}d
   <div class="stats" id="stats"></div>
   <div class="filters">
     <input id="q" type="search" placeholder="Cerca codice, colore, fornitore, posizione" aria-label="Cerca">
-    <select id="fType" aria-label="Tipologia"></select><select id="fSup" aria-label="Fornitore"></select><select id="fSize" aria-label="Numero disponibile"></select>
+    <select id="fType" aria-label="Tipologia"></select><select id="fSup" aria-label="Fornitore"></select><select id="fPos" aria-label="Posizione in magazzino"></select>
   </div>
   <div id="msg" role="status">Carico l'inventario…</div>
   <div id="grid"></div>
@@ -101,12 +101,11 @@ const viewUniq=k=>[...new Set(inView().map(s=>s[k]).filter(Boolean))].sort((a,b)
 const uniq=k=>[...new Set(items.map(s=>s[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"it"));
 
 function fill(sel,first,vals){const cur=sel.value;sel.replaceChildren(h("option",{value:""},first),...vals.map(v=>h("option",{value:v},v)));sel.value=vals.includes(cur)?cur:""}
-function filtered(){const q=$("q").value.trim().toLowerCase(),t=$("fType").value,f=$("fSup").value,n=$("fSize").value;
-  return inView().filter(s=>(!t||s.tipologia===t)&&(!f||s.fornitore===f)&&(!n||(s.numeri||[]).some(x=>x.t===n&&x.q>0))&&(!q||[s.codice,s.colore,s.fornitore,s.posizione,s.tipologia].join(" ").toLowerCase().includes(q)))}
+function filtered(){const q=$("q").value.trim().toLowerCase(),t=$("fType").value,f=$("fSup").value,n=$("fPos").value;
+  return inView().filter(s=>(!t||s.tipologia===t)&&(!f||s.fornitore===f)&&(!n||s.posizione===n)&&(!q||[s.codice,s.colore,s.fornitore,s.posizione,s.tipologia].join(" ").toLowerCase().includes(q)))}
 function render(){
   fill($("fType"),"Tutte le tipologie",viewUniq("tipologia"));fill($("fSup"),"Tutti i fornitori",viewUniq("fornitore"));
-  const sz=sortSizes([...new Set(inView().flatMap(s=>(s.numeri||[]).filter(x=>x.q>0).map(x=>x.t)))].map(t=>({t}))).map(x=>x.t);
-  fill($("fSize"),"Tutti i numeri",sz);
+  fill($("fPos"),"Tutte le posizioni",viewUniq("posizione"));
   $("costs").textContent=showCosts?"Nascondi costi":"Mostra costi";$("costs").setAttribute("aria-pressed",showCosts);
   $("vAct").setAttribute("aria-pressed",!archive);$("vArc").setAttribute("aria-pressed",archive);
   $("vArc").textContent="Archivio ("+items.filter(s=>s.archiviato).length+")";
@@ -229,10 +228,10 @@ function csv(){const cell=v=>{let t=v==null?"":String(v);if(/^[=+\-@\t\r]/.test(
   return "\ufeff"+out.map(r=>r.map(cell).join(";")).join("\r\n")}
 $("export").onclick=async()=>{try{await downloads.save({filename:"inventario-scarpe.csv",data:csv()});$("msg").textContent=""}catch(e){if(e.code!=="declined")$("msg").textContent="Esportazione non riuscita. Riprova tra poco."}};
 $("new").onclick=()=>edit();
-const setView=a=>{archive=a;["q","fType","fSup","fSize"].forEach(i=>$(i).value="");render()};
+const setView=a=>{archive=a;["q","fType","fSup","fPos"].forEach(i=>$(i).value="");render()};
 $("vAct").onclick=()=>setView(false);$("vArc").onclick=()=>setView(true);
 $("costs").onclick=()=>{showCosts=!showCosts;try{localStorage.setItem("costi",showCosts?"1":"0")}catch(e){}render()};
-["q","fType","fSup","fSize"].forEach(i=>$(i).addEventListener("input",render));
+["q","fType","fSup","fPos"].forEach(i=>$(i).addEventListener("input",render));
 render();
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 let idb;
