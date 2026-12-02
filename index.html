@@ -170,12 +170,13 @@ const inView=()=>items.filter(s=>!!s.archiviato===archive);
 const viewUniq=k=>[...new Set(inView().map(s=>s[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,loc()));
 const uniq=k=>[...new Set(items.map(s=>s[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,loc()));
 
-function fill(sel,first,vals){const cur=sel.value;sel.replaceChildren(h("option",{value:""},first),...vals.map(v=>h("option",{value:v},v)));sel.value=vals.includes(cur)?cur:""}
+const cnt=(l,k)=>{const m={"":l.length};l.forEach(s=>{if(s[k])m[s[k]]=(m[s[k]]||0)+1});return m};
+function fill(sel,first,vals,c){const cur=sel.value;sel.replaceChildren(h("option",{value:""},c?first+" ("+c[""]+")":first),...vals.map(v=>h("option",{value:v},c?v+" ("+c[v]+")":v)));sel.value=vals.includes(cur)?cur:""}
 function filtered(){const q=$("q").value.trim().toLowerCase(),t=$("fType").value,sc=$("fSub").value,f=$("fSup").value,n=$("fPos").value;
   return inView().filter(s=>(!t||s.tipologia===t)&&(!sc||s.sottocategoria===sc)&&(!f||s.fornitore===f)&&(!n||s.posizione===n)&&(!q||[s.codice,s.colore,s.fornitore,s.posizione,s.tipologia,s.sottocategoria].join(" ").toLowerCase().includes(q)))}
 function render(){
-  fill($("fType"),t("Tutte le tipologie"),viewUniq("tipologia"));
-  fill($("fSub"),t("Tutte le sottocategorie"),[...new Set(inView().filter(s=>!$("fType").value||s.tipologia===$("fType").value).map(s=>s.sottocategoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,loc())));fill($("fSup"),t("Tutti i fornitori"),viewUniq("fornitore"));
+  fill($("fType"),t("Tutte le tipologie"),viewUniq("tipologia"),cnt(inView(),"tipologia"));
+  {const base=inView().filter(s=>!$("fType").value||s.tipologia===$("fType").value);fill($("fSub"),t("Tutte le sottocategorie"),[...new Set(base.map(s=>s.sottocategoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,loc())),cnt(base,"sottocategoria"))}fill($("fSup"),t("Tutti i fornitori"),viewUniq("fornitore"));
   fill($("fPos"),t("Tutte le posizioni"),viewUniq("posizione"));
   $("costs").textContent=t(showCosts?"Nascondi costi":"Mostra costi");$("costs").setAttribute("aria-pressed",showCosts);
   $("vAct").setAttribute("aria-pressed",!archive);$("vArc").setAttribute("aria-pressed",archive);
