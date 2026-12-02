@@ -28,7 +28,7 @@ input,select,textarea{width:100%;min-width:0;min-height:44px;padding:8px 10px;bo
 .stats div{display:flex;flex-direction:column}.stats span{font-size:13px;color:var(--muted)}
 .stats b{font:700 24px var(--disp);font-variant-numeric:tabular-nums}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}.filters input{grid-column:1/-1}
-@media(min-width:700px){.filters{grid-template-columns:2fr 1fr 1fr 1fr}.filters input{grid-column:auto}}
+@media(min-width:700px){.filters{grid-template-columns:2fr repeat(4,1fr)}.filters input{grid-column:auto}}
 #msg{margin:12px 0;color:var(--warn);font-weight:500}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin-top:12px}
 .shoe{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;text-align:left;padding:10px;font-weight:400;align-items:start;height:auto}
@@ -70,7 +70,7 @@ dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;margin:0}d
   <div class="stats" id="stats"></div>
   <div class="filters">
     <input id="q" type="search" placeholder="Cerca codice, colore, fornitore, posizione" aria-label="Cerca">
-    <select id="fType" aria-label="Tipologia"></select><select id="fSup" aria-label="Fornitore"></select><select id="fPos" aria-label="Posizione in magazzino"></select>
+    <select id="fType" aria-label="Tipologia"></select><select id="fSub" aria-label="Sottocategoria"></select><select id="fSup" aria-label="Fornitore"></select><select id="fPos" aria-label="Posizione in magazzino"></select>
   </div>
   <div id="msg" role="status">Carico l'inventario…</div>
   <div id="grid"></div>
@@ -101,10 +101,11 @@ const viewUniq=k=>[...new Set(inView().map(s=>s[k]).filter(Boolean))].sort((a,b)
 const uniq=k=>[...new Set(items.map(s=>s[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"it"));
 
 function fill(sel,first,vals){const cur=sel.value;sel.replaceChildren(h("option",{value:""},first),...vals.map(v=>h("option",{value:v},v)));sel.value=vals.includes(cur)?cur:""}
-function filtered(){const q=$("q").value.trim().toLowerCase(),t=$("fType").value,f=$("fSup").value,n=$("fPos").value;
-  return inView().filter(s=>(!t||s.tipologia===t)&&(!f||s.fornitore===f)&&(!n||s.posizione===n)&&(!q||[s.codice,s.colore,s.fornitore,s.posizione,s.tipologia].join(" ").toLowerCase().includes(q)))}
+function filtered(){const q=$("q").value.trim().toLowerCase(),t=$("fType").value,sc=$("fSub").value,f=$("fSup").value,n=$("fPos").value;
+  return inView().filter(s=>(!t||s.tipologia===t)&&(!sc||s.sottocategoria===sc)&&(!f||s.fornitore===f)&&(!n||s.posizione===n)&&(!q||[s.codice,s.colore,s.fornitore,s.posizione,s.tipologia,s.sottocategoria].join(" ").toLowerCase().includes(q)))}
 function render(){
-  fill($("fType"),"Tutte le tipologie",viewUniq("tipologia"));fill($("fSup"),"Tutti i fornitori",viewUniq("fornitore"));
+  fill($("fType"),"Tutte le tipologie",viewUniq("tipologia"));
+  fill($("fSub"),"Tutte le sottocategorie",[...new Set(inView().filter(s=>!$("fType").value||s.tipologia===$("fType").value).map(s=>s.sottocategoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"it")));fill($("fSup"),"Tutti i fornitori",viewUniq("fornitore"));
   fill($("fPos"),"Tutte le posizioni",viewUniq("posizione"));
   $("costs").textContent=showCosts?"Nascondi costi":"Mostra costi";$("costs").setAttribute("aria-pressed",showCosts);
   $("vAct").setAttribute("aria-pressed",!archive);$("vArc").setAttribute("aria-pressed",archive);
@@ -117,7 +118,7 @@ function render(){
 }
 const chips=s=>h("span",{class:"sizes"},(s.numeri||[]).map(x=>h("span",{class:"sz"+(x.q?"":" zero")},x.t,h("small",null,x.q+" pz"))));
 function card(s){return h("button",{class:"shoe",onclick:()=>detail(s.id)},photo(s,"ph"),h("span",null,
-  h("span",{class:"code"},s.codice),h("span",{class:"sub"},[s.tipologia,s.colore].filter(Boolean).join(", ")),
+  h("span",{class:"code"},s.codice),h("span",{class:"sub"},[s.tipologia,s.sottocategoria,s.colore].filter(Boolean).join(", ")),
   h("span",{class:"sub"},"Magazzino: "+(s.posizione||"non indicato")),pairs(s)?chips(s):h("span",{class:"sub err"},"Esaurito"),
   h("span",{class:"price"},eur(s.vendita)+(showCosts?"  (acquisto "+eur(s.acquisto)+")":""))))}
 
@@ -137,7 +138,7 @@ function setQty(id,t,delta){
 function detail(id,keep){
   const s=items.find(x=>x.id===id);if(!s){closeSheet();return}
   const y=$("sheet").scrollTop;openId=id;
-  const dl=h("dl",null);[["Tipologia",s.tipologia],["Colore",s.colore],["Fornitore",s.fornitore],["Posizione in magazzino",s.posizione],["Prezzo di vendita",eur(s.vendita)],
+  const dl=h("dl",null);[["Tipologia",s.tipologia],["Sottocategoria",s.sottocategoria],["Colore",s.colore],["Fornitore",s.fornitore],["Posizione in magazzino",s.posizione],["Prezzo di vendita",eur(s.vendita)],
    ...(showCosts?[["Prezzo di acquisto",eur(s.acquisto)],["Margine al paio",s.acquisto!=null&&s.vendita!=null?eur(s.vendita-s.acquisto):"—"]]:[]),["Note",s.note]]
    .forEach(([k,v])=>{if(v)dl.append(h("dt",null,k),h("dd",null,v))});
   let armed=false;
@@ -165,12 +166,12 @@ function edit(s){
   let sizes=(s.numeri||[]).map(x=>({...x})),newPhoto=null,removed=false,processing=false;
   const f=(label,name,val,extra)=>h("label",null,label,h("input",{id:"f_"+name,value:val??"",autocomplete:"off",...extra}));
   const sugg=(id,vals)=>h("datalist",{id},vals.map(v=>h("option",{value:v})));
-  const suggest=(label,name,val,key,extra,row)=>{const field=f(label,name,val,extra),input=field.querySelector("input"),box=h("div",{class:"hints"+(row?" scroll":""),role:"group","aria-label":"Suggerimenti "+label});
+  const suggest=(label,name,val,key,extra,row,scope)=>{const field=f(label,name,val,extra),input=field.querySelector("input"),box=h("div",{class:"hints"+(row?" scroll":""),role:"group","aria-label":"Suggerimenti "+label});
     const draw=()=>{const q=input.value.trim().toLowerCase(),seen=new Map();
-      items.forEach(x=>{const v=(x[key]||"").trim(),k=v.toLowerCase();if(!v)return;const o=seen.get(k)||{v,n:0};o.n++;seen.set(k,o)});
+      items.forEach(x=>{const v=(x[key]||"").trim(),k=v.toLowerCase();if(!v)return;const o=seen.get(k)||{v,n:0};o.n+=(!scope||scope(x))?1000:1;seen.set(k,o)});
       const all=[...seen.values()].sort((a,b)=>b.n-a.n||a.v.localeCompare(b.v,"it"));
       const exact=seen.has(q);const list=all.filter(o=>exact||!q||o.v.toLowerCase().includes(q)).slice(0,row?14:8);
-      box.replaceChildren(...list.map(o=>h("button",{type:"button","aria-pressed":String(o.v.toLowerCase()===q),onclick:()=>{input.value=o.v;draw()}},o.v)));box.hidden=!list.length};
+      box.replaceChildren(...list.map(o=>h("button",{type:"button","aria-pressed":String(o.v.toLowerCase()===q),onclick:()=>{input.value=o.v;input.dispatchEvent(new Event("input"))}},o.v)));box.hidden=!list.length};
     input.addEventListener("input",draw);draw();return h("div",null,field,box)};
   const prev=h("div",null),err=h("p",{class:"err",role:"alert"});
   const drawPhoto=src=>prev.replaceChildren(src?h("img",{class:"big",src,alt:"Anteprima foto"}):"");
@@ -191,12 +192,13 @@ function edit(s){
   const note=h("textarea",{id:"f_note",rows:"2"});note.value=s.note||"";
   const form=h("form",{novalidate:true},
     h("div",null,h("label",null,"Foto (scatta o scegli dalla libreria)",pick),prev,h("button",{type:"button",onclick:()=>{newPhoto=null;removed=true;pick.value="";drawPhoto(null)}},"Togli foto")),
-    h("div",{class:"two"},f("Codice articolo *","codice",s.codice),suggest("Tipologia di scarpa","tipologia",s.tipologia,"tipologia",null,true),suggest("Colore","colore",s.colore,"colore"),suggest("Fornitore","fornitore",s.fornitore,"fornitore")),
+    h("div",{class:"two"},f("Codice articolo *","codice",s.codice),suggest("Tipologia di scarpa","tipologia",s.tipologia,"tipologia",null,true),suggest("Sottocategoria","sottocategoria",s.sottocategoria,"sottocategoria",{placeholder:"es. con tacco, invernale"},true,x=>{const t=(document.getElementById("f_tipologia")||{value:s.tipologia||""}).value.trim().toLowerCase();return !t||(x.tipologia||"").trim().toLowerCase()===t}),suggest("Colore","colore",s.colore,"colore"),suggest("Fornitore","fornitore",s.fornitore,"fornitore")),
     
     h("div",{class:"pair"},f("Prezzo di acquisto €","acquisto",s.acquisto!=null?String(s.acquisto).replace(".",","):"",{inputmode:"decimal"}),f("Prezzo di vendita €","vendita",s.vendita!=null?String(s.vendita).replace(".",","):"",{inputmode:"decimal"})),
     suggest("Posizione in magazzino","posizione",s.posizione,"posizione",{placeholder:"es. Scaffale B, ripiano 3"}),
     h("div",null,h("span",{class:"lab"},"Numeri disponibili: tocca un numero, poi regola le paia"),quick,h("div",{class:"add"},other,h("button",{type:"button",onclick:addOther},"Aggiungi")),rows),
     h("label",null,"Note",note),err,save);
+  form.querySelector("#f_tipologia").addEventListener("input",()=>form.querySelector("#f_sottocategoria").dispatchEvent(new Event("input")));
   form.onsubmit=async e=>{e.preventDefault();if(processing||save.disabled)return;addOther();
     const v=n=>$("f_"+n).value.trim(),a=parsePrice(v("acquisto")),p=parsePrice(v("vendita"));
     if(!v("codice")){err.textContent="Inserisci il codice articolo.";return}
@@ -210,7 +212,7 @@ function edit(s){
       }
       const ref=s.id?db.collection("scarpe").doc(s.id):db.collection("scarpe").doc();
       if(s.id)await (queues[s.id]||Promise.resolve());
-      const data={codice:v("codice"),tipologia:v("tipologia"),colore:v("colore"),fornitore:v("fornitore"),posizione:v("posizione"),acquisto:a,vendita:p,numeri:sizes,note:note.value.trim(),foto,archiviato:!!(items.find(x=>x.id===s.id)||s).archiviato,modificato:Date.now()};
+      const data={codice:v("codice"),tipologia:v("tipologia"),sottocategoria:v("sottocategoria"),colore:v("colore"),fornitore:v("fornitore"),posizione:v("posizione"),acquisto:a,vendita:p,numeri:sizes,note:note.value.trim(),foto,archiviato:!!(items.find(x=>x.id===s.id)||s).archiviato,modificato:Date.now()};
       await ref.set(data);
       const old=s.id?s.foto:null;
       items=[{id:ref.id,...data},...items.filter(x=>x.id!==ref.id)];
@@ -223,15 +225,15 @@ function edit(s){
 }
 function csv(){const cell=v=>{let t=v==null?"":String(v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
   const num=n=>n==null?"":n.toFixed(2).replace(".",",");
-  const out=[["Codice","Tipologia","Colore","Fornitore","Posizione","Prezzo acquisto","Prezzo vendita","Numero","Paia","Note","Archiviato"]];
-  items.forEach(s=>(s.numeri.length?s.numeri:[{t:"",q:0}]).forEach(x=>out.push([s.codice,s.tipologia,s.colore,s.fornitore,s.posizione,num(s.acquisto),num(s.vendita),x.t,x.q,s.note,s.archiviato?"Sì":"No"])));
+  const out=[["Codice","Tipologia","Colore","Fornitore","Posizione","Prezzo acquisto","Prezzo vendita","Numero","Paia","Note","Archiviato","Sottocategoria"]];
+  items.forEach(s=>(s.numeri.length?s.numeri:[{t:"",q:0}]).forEach(x=>out.push([s.codice,s.tipologia,s.colore,s.fornitore,s.posizione,num(s.acquisto),num(s.vendita),x.t,x.q,s.note,s.archiviato?"Sì":"No",s.sottocategoria])));
   return "\ufeff"+out.map(r=>r.map(cell).join(";")).join("\r\n")}
 $("export").onclick=async()=>{try{await downloads.save({filename:"inventario-scarpe.csv",data:csv()});$("msg").textContent=""}catch(e){if(e.code!=="declined")$("msg").textContent="Esportazione non riuscita. Riprova tra poco."}};
 $("new").onclick=()=>edit();
-const setView=a=>{archive=a;["q","fType","fSup","fPos"].forEach(i=>$(i).value="");render()};
+const setView=a=>{archive=a;["q","fType","fSub","fSup","fPos"].forEach(i=>$(i).value="");render()};
 $("vAct").onclick=()=>setView(false);$("vArc").onclick=()=>setView(true);
 $("costs").onclick=()=>{showCosts=!showCosts;try{localStorage.setItem("costi",showCosts?"1":"0")}catch(e){}render()};
-["q","fType","fSup","fPos"].forEach(i=>$(i).addEventListener("input",render));
+["q","fType","fSub","fSup","fPos"].forEach(i=>$(i).addEventListener("input",render));
 render();
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 let idb;
@@ -254,7 +256,7 @@ $("bSave").onclick=async()=>{try{const name="backup-scarpe-"+today()+".json";awa
 const str=v=>typeof v==="string"?v:"";
 const price=v=>typeof v==="number"&&isFinite(v)&&v>=0?v:null;
 function normal(x){if(!x||!str(x.codice)||!Array.isArray(x.numeri))throw new Error("formato");
-  return{id:str(x.id)||newId(),codice:x.codice,tipologia:str(x.tipologia),colore:str(x.colore),fornitore:str(x.fornitore),posizione:str(x.posizione),note:str(x.note),
+  return{id:str(x.id)||newId(),codice:x.codice,tipologia:str(x.tipologia),sottocategoria:str(x.sottocategoria),colore:str(x.colore),fornitore:str(x.fornitore),posizione:str(x.posizione),note:str(x.note),
     acquisto:price(x.acquisto),vendita:price(x.vendita),archiviato:!!x.archiviato,modificato:+x.modificato||Date.now(),
     foto:str(x.foto).startsWith("data:image/")?x.foto:null,numeri:x.numeri.map(n=>({t:String(n.t),q:Math.max(0,Math.floor(+n.q)||0)}))}}
 let waiting=null;
@@ -278,8 +280,8 @@ $("inCsv").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)
     const names=["Codice","Tipologia","Colore","Fornitore","Posizione","Prezzo acquisto","Prezzo vendita","Numero","Paia","Note","Archiviato"];
     if(!head||names.slice(0,10).some((n,i)=>head[i]!==n))throw 0;
     const groups=new Map();
-    rows.forEach(r=>{const v=r.map(x=>/^'[=+\-@\t\r]/.test(x)?x.slice(1):x),key=JSON.stringify([...v.slice(0,7),v[9],v[10]]);
-      if(!groups.has(key))groups.set(key,{codice:v[0],tipologia:v[1],colore:v[2],fornitore:v[3],posizione:v[4],acquisto:v[5]?parsePrice(v[5]):null,vendita:v[6]?parsePrice(v[6]):null,note:v[9],archiviato:v[10]==="Sì",numeri:[]});
+    rows.forEach(r=>{const v=r.map(x=>/^'[=+\-@\t\r]/.test(x)?x.slice(1):x),key=JSON.stringify([...v.slice(0,7),v[9],v[10],v[11]]);
+      if(!groups.has(key))groups.set(key,{codice:v[0],tipologia:v[1],colore:v[2],fornitore:v[3],posizione:v[4],acquisto:v[5]?parsePrice(v[5]):null,vendita:v[6]?parsePrice(v[6]):null,note:v[9],archiviato:v[10]==="Sì",sottocategoria:v[11]||"",numeri:[]});
       if(v[7])groups.get(key).numeri.push({t:v[7],q:v[8]})});
     const k=s=>(s.codice+"|"+s.colore).toLowerCase(),have=new Set(items.map(k));
     const all=[...groups.values()].map(normal),add=all.filter(x=>!have.has(k(x)));
